@@ -14,13 +14,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpDown, Check } from 'lucide-react';
 
+import { useI18n } from '../i18n/index.tsx';
 import { SORT_OPTIONS, SortOption, isSortOption } from '../types.ts';
 
-const SORT_LABELS: Record<SortOption, string> = {
-  RECENTLY_ADDED:   'Recently Added',
-  RECENTLY_UPDATED: 'Recently Updated',
-  MOST_USED:        'Most Used',
-  A_Z:              'Title A–Z',
+const SORT_LABELS: Record<SortOption, 'sort.recentlyAdded' | 'sort.recentlyUpdated' | 'sort.mostUsed' | 'sort.titleAz'> = {
+  RECENTLY_ADDED:   'sort.recentlyAdded',
+  RECENTLY_UPDATED: 'sort.recentlyUpdated',
+  MOST_USED:        'sort.mostUsed',
+  A_Z:              'sort.titleAz',
 };
 
 export const SortControl = ({
@@ -30,6 +31,7 @@ export const SortControl = ({
   value: SortOption;
   onChange: (next: SortOption) => void;
 }) => {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const ref  = useRef<HTMLDivElement>(null);
 
@@ -60,11 +62,11 @@ export const SortControl = ({
         id="sort-prompts"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label="Sort prompts"
+        aria-label={t('sort.sortPrompts')}
         onClick={() => setOpen(prev => !prev)}
         className="appearance-none bg-vault-bg/80 border border-vault-border rounded-xl pl-8 pr-7 py-2 text-[10px] font-mono font-bold uppercase tracking-widest text-vault-text-muted hover:text-vault-text hover:border-vault-text-muted focus:border-vault-accent/50 focus:shadow-[0_0_0_3px_rgba(245,158,11,0.08)] outline-none transition-all cursor-pointer flex items-center whitespace-nowrap"
       >
-        {SORT_LABELS[value]}
+        {t(SORT_LABELS[value])}
       </button>
 
       {/* Icon left */}
@@ -80,7 +82,7 @@ export const SortControl = ({
       {open && (
         <ul
           role="listbox"
-          aria-label="Sort options"
+          aria-label={t('sort.sortOptions')}
           className="absolute top-full right-0 mt-1.5 z-50 min-w-[180px] bg-vault-panel border border-vault-border rounded-xl shadow-2xl overflow-hidden py-1"
         >
           {SORT_OPTIONS.map((option) => {
@@ -102,7 +104,7 @@ export const SortControl = ({
                     : 'text-vault-text-muted hover:text-vault-text hover:bg-vault-panel-bright'
                 }`}
               >
-                {SORT_LABELS[option]}
+                {t(SORT_LABELS[option])}
                 {selected && <Check size={12} className="text-vault-accent shrink-0" />}
               </li>
             );

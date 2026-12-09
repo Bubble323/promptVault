@@ -8,6 +8,7 @@
 import { useState, useMemo, FormEvent } from 'react';
 import { Prompt, Category } from '../types.ts';
 import { Plus, X, Tag as TagIcon, Layout, Info } from 'lucide-react';
+import { useI18n } from '../i18n/index.tsx';
 
 interface PromptFormProps {
   initialData?: Partial<Prompt>;
@@ -17,6 +18,7 @@ interface PromptFormProps {
 }
 
 export function PromptForm({ initialData, categories, onSubmit, onCancel }: PromptFormProps) {
+  const { t } = useI18n();
   const [title, setTitle] = useState(initialData?.title || '');
   const [body, setBody] = useState(initialData?.body || '');
   const [categoryId, setCategoryId] = useState(initialData?.categoryId || categories[0]?.id || '');
@@ -56,12 +58,12 @@ export function PromptForm({ initialData, categories, onSubmit, onCancel }: Prom
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="space-y-2">
-        <label className="text-[10px] font-mono text-vault-text-muted uppercase tracking-[0.1em] pl-1 font-semibold">Title</label>
+        <label className="text-[10px] font-mono text-vault-text-muted uppercase tracking-[0.1em] pl-1 font-semibold">{t('prompt.title')}</label>
         <input
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="A descriptive name for your prompt"
+          placeholder={t('prompt.titlePlaceholder')}
           required
           className="w-full bg-vault-bg/60 border border-vault-border rounded-xl px-4 py-3 focus:border-vault-accent/50 focus:shadow-[0_0_0_3px_rgba(245,158,11,0.08)] outline-none transition-all text-sm"
         />
@@ -69,7 +71,7 @@ export function PromptForm({ initialData, categories, onSubmit, onCancel }: Prom
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <label className="text-[10px] font-mono text-vault-text-muted uppercase tracking-[0.1em] pl-1 font-semibold">Category</label>
+          <label className="text-[10px] font-mono text-vault-text-muted uppercase tracking-[0.1em] pl-1 font-semibold">{t('prompt.category')}</label>
           <div className="relative">
             <select
               value={categoryId}
@@ -87,14 +89,14 @@ export function PromptForm({ initialData, categories, onSubmit, onCancel }: Prom
         </div>
 
         <div className="space-y-2">
-          <label className="text-[10px] font-mono text-vault-text-muted uppercase tracking-[0.1em] pl-1 font-semibold">Tags</label>
+          <label className="text-[10px] font-mono text-vault-text-muted uppercase tracking-[0.1em] pl-1 font-semibold">{t('prompt.tags')}</label>
           <div className="flex gap-2">
             <input
               type="text"
               value={tagsInput}
               onChange={(e) => setTagsInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTag())}
-              placeholder="Add tag..."
+              placeholder={t('prompt.addTag')}
               className="flex-1 bg-vault-bg/60 border border-vault-border rounded-xl px-4 py-3 focus:border-vault-accent/50 focus:shadow-[0_0_0_3px_rgba(245,158,11,0.08)] outline-none transition-all text-sm"
             />
             <button
@@ -124,8 +126,8 @@ export function PromptForm({ initialData, categories, onSubmit, onCancel }: Prom
 
       <div className="space-y-2">
         <label className="text-[10px] font-mono text-vault-text-muted uppercase tracking-[0.1em] pl-1 flex justify-between font-semibold">
-          <span>Prompt Content</span>
-          <span className="text-[9px] opacity-50 font-normal">Use &#123;&#123;variable&#125;&#125; for dynamic fields</span>
+          <span>{t('prompt.promptContent')}</span>
+          <span className="text-[9px] opacity-50 font-normal">{t('prompt.dynamicFields')}</span>
         </label>
         <div className="relative">
           <textarea
@@ -133,11 +135,11 @@ export function PromptForm({ initialData, categories, onSubmit, onCancel }: Prom
             onChange={(e) => setBody(e.target.value)}
             required
             rows={8}
-            placeholder="Type your prompt here..."
+            placeholder={t('prompt.bodyPlaceholder')}
             className="w-full bg-vault-bg/60 border border-vault-border rounded-xl px-4 py-3 focus:border-vault-accent/50 focus:shadow-[0_0_0_3px_rgba(245,158,11,0.08)] outline-none transition-all font-mono text-sm leading-relaxed resize-none"
           />
           <div className="absolute bottom-3 right-3 text-[9px] font-mono text-vault-text-muted/60 tabular-nums">
-            {wordCount} words
+            {t('prompt.words', { count: wordCount })}
           </div>
         </div>
       </div>
@@ -148,7 +150,7 @@ export function PromptForm({ initialData, categories, onSubmit, onCancel }: Prom
             <Info size={14} className="text-vault-accent-blue" />
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-vault-accent-blue">Variables Detected</p>
+            <p className="text-xs font-semibold text-vault-accent-blue">{t('prompt.variablesDetected')}</p>
             <div className="flex flex-wrap gap-2">
               {detectedVariables.map(v => (
                 <code key={v} className="text-[10px] bg-vault-accent-blue/15 px-2 py-0.5 rounded-md text-vault-accent-blue border border-vault-accent-blue/20 font-mono">
@@ -166,13 +168,13 @@ export function PromptForm({ initialData, categories, onSubmit, onCancel }: Prom
           onClick={onCancel}
           className="flex-1 px-6 py-3 border border-vault-border hover:border-vault-text-muted/30 rounded-xl font-bold uppercase tracking-widest text-xs transition-all text-vault-text-muted hover:text-vault-text"
         >
-          Cancel
+          {t('common.cancel')}
         </button>
         <button
           type="submit"
           className="flex-1 btn-primary !rounded-xl !py-3"
         >
-          Save Prompt
+          {t('prompt.savePrompt')}
         </button>
       </div>
     </form>

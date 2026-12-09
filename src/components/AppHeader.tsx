@@ -18,6 +18,7 @@
 
 import { Cloud, Lock, LogOut, Moon, Plus, Search, Settings, Sun, Unlock, User } from 'lucide-react';
 
+import { useI18n } from '../i18n/index.tsx';
 import type { CloudSyncController } from '../hooks/useCloudSync.ts';
 import { SortOption } from '../types.ts';
 import { SortControl } from './SortControl.tsx';
@@ -67,8 +68,9 @@ export function AppHeader({
   onOpenSettings,
   sync,
 }: AppHeaderProps) {
-  const themeLabel = isDarkMode ? 'Switch to light theme' : 'Switch to dark theme';
-  const lockLabel = hasPin ? 'Lock vault' : 'Encrypt vault';
+  const { t } = useI18n();
+  const themeLabel = isDarkMode ? t('header.switchToLight') : t('header.switchToDark');
+  const lockLabel = hasPin ? t('header.lockVault') : t('header.encryptVault');
 
   return (
     <header
@@ -86,7 +88,7 @@ export function AppHeader({
               <button
                 id="mobile-menu-toggle"
                 onClick={onToggleSidebar}
-                aria-label="Toggle sidebar"
+                aria-label={t('header.toggleSidebar')}
                 className="w-9 h-9 flex flex-col items-center justify-center gap-[5px] rounded-lg border border-vault-border text-vault-text-muted hover:text-vault-accent hover:border-vault-accent active:scale-95 transition-all"
               >
                 {/* Animated hamburger: 3 lines → X when sidebar open */}
@@ -100,7 +102,7 @@ export function AppHeader({
 
               {/* Brand wordmark */}
               <div className="flex items-center gap-2">
-                <img src="/logo-sm.png" alt="PromptVault Logo" width="20" height="20" className="w-5 h-5 rounded-md shrink-0 drop-shadow-[0_0_10px_rgba(245,158,11,0.35)]" />
+                <img src="/logo-sm.png" alt={t('header.promptVaultLogo')} width="20" height="20" className="w-5 h-5 rounded-md shrink-0 drop-shadow-[0_0_10px_rgba(245,158,11,0.35)]" />
                 <span className="text-sm font-bold tracking-tight">Prompt<span className="text-vault-accent">Vault</span></span>
               </div>
             </div>
@@ -109,14 +111,14 @@ export function AppHeader({
             <div className="flex items-center gap-3">
               <div className={`hidden xs:flex items-center gap-1.5 px-2 py-1 rounded-full border ${hasPin ? 'border-emerald-500/20 bg-emerald-500/8' : 'border-amber-500/20 bg-amber-500/8'}`}>
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]" />
-                <span className={`text-[9px] font-mono uppercase tracking-widest ${hasPin ? 'text-emerald-400' : 'text-amber-400'}`}>{hasPin ? 'Encrypted' : 'Unprotected'}</span>
+                <span className={`text-[9px] font-mono uppercase tracking-widest ${hasPin ? 'text-emerald-400' : 'text-amber-400'}`}>{hasPin ? t('header.encrypted') : t('header.unprotected')}</span>
               </div>
 
               {sync.configured && sync.ready ? (
                 sync.session ? (
                   <button
                     onClick={sync.signOut}
-                    aria-label="Sign out"
+                    aria-label={t('header.signOut')}
                     className="w-9 h-9 flex items-center justify-center border border-vault-border text-vault-text-muted hover:text-vault-accent hover:border-vault-accent rounded-lg transition-colors"
                   >
                     <LogOut size={14} />
@@ -124,7 +126,7 @@ export function AppHeader({
                 ) : (
                   <button
                     onClick={sync.signIn}
-                    aria-label="Sign in with Google"
+                    aria-label={t('header.signInWithGoogle')}
                     className="w-9 h-9 flex items-center justify-center border border-vault-border text-vault-text-muted hover:text-vault-accent hover:border-vault-accent rounded-lg transition-colors"
                   >
                     <GoogleDot size={16} />
@@ -135,7 +137,7 @@ export function AppHeader({
               <button
                 id="mobile-new-prompt"
                 onClick={onNewPrompt}
-                aria-label="New Prompt"
+                aria-label={t('header.newPrompt')}
                 className="btn-primary w-9 h-9 flex items-center justify-center !p-0 !rounded-lg"
               >
                 <Plus size={15} />
@@ -167,8 +169,8 @@ export function AppHeader({
               <input
                 id="main-search"
                 type="text"
-                placeholder="Search prompts..."
-                aria-label="Search prompts"
+                placeholder={t('header.searchPlaceholder')}
+                aria-label={t('header.searchAria')}
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 className="w-full bg-vault-bg/80 border border-vault-border rounded-xl pl-9 pr-4 py-2.5 focus:border-vault-accent/50 focus:shadow-[0_0_0_3px_rgba(245,158,11,0.08)] outline-none transition-all font-mono text-sm placeholder:text-vault-text-muted/60"
@@ -191,8 +193,8 @@ export function AppHeader({
             <input
               id="main-search-desktop"
               type="text"
-              placeholder="Search prompts..."
-              aria-label="Search prompts"
+              placeholder={t('header.searchPlaceholder')}
+              aria-label={t('header.searchAria')}
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               className="w-full bg-vault-bg/60 border border-vault-border rounded-xl pl-10 pr-12 py-2.5 focus:border-vault-accent/50 focus:shadow-[0_0_0_3px_rgba(245,158,11,0.08)] outline-none transition-all font-mono text-sm placeholder:text-vault-text-muted/60"
@@ -205,7 +207,7 @@ export function AppHeader({
             {/* Security chip */}
             <div className={hasPin ? 'badge badge-emerald' : 'badge badge-amber'}>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot" />
-              <span>{hasPin ? 'Encrypted' : 'Unprotected'}</span>
+              <span>{hasPin ? t('header.encrypted') : t('header.unprotected')}</span>
             </div>
 
             <div aria-live="polite" aria-atomic="true">
@@ -215,13 +217,13 @@ export function AppHeader({
                     <div className="flex items-center gap-2">
                       <div className="badge badge-emerald">
                         <User size={12} />
-                        <span>Signed in</span>
+                        <span>{t('header.signedIn')}</span>
                       </div>
                       <button
                         onClick={sync.signOut}
                         className="px-3 py-2 border border-vault-border text-vault-text-muted hover:text-vault-text hover:border-vault-text-muted rounded-xl transition-all text-[10px] font-mono font-bold tracking-widest uppercase"
                       >
-                        Sign out
+                        {t('header.signOut')}
                       </button>
                     </div>
                   ) : (
@@ -230,19 +232,19 @@ export function AppHeader({
                       className="px-3 py-2 border border-vault-border text-vault-text-muted hover:text-vault-text hover:border-vault-text-muted rounded-xl transition-all text-[10px] font-mono font-bold tracking-widest uppercase flex items-center gap-2"
                     >
                       <GoogleDot size={12} />
-                      Sign in
+                      {t('header.signIn')}
                     </button>
                   )
                 ) : (
                   <div className="badge badge-amber">
                     <Cloud size={12} />
-                    <span>Checking</span>
+                    <span>{t('header.checking')}</span>
                   </div>
                 )
               ) : (
                 <div className="badge badge-amber">
                   <Cloud size={12} />
-                  <span>Sync off</span>
+                  <span>{t('header.syncOff')}</span>
                 </div>
               )}
             </div>
@@ -252,7 +254,7 @@ export function AppHeader({
               className="btn-primary flex items-center gap-2 !text-[11px]"
             >
               <Plus size={14} />
-              New Prompt
+              {t('header.newPrompt')}
             </button>
 
             <SortControl value={sortBy} onChange={onSortChange} />
@@ -277,8 +279,8 @@ export function AppHeader({
             <button
               onClick={onOpenSettings}
               className="p-2.5 border border-vault-border text-vault-text-muted hover:text-vault-accent hover:border-vault-accent/30 rounded-xl transition-all"
-              aria-label="Settings"
-              title="Vault Protocol Settings"
+              aria-label={t('header.settings')}
+              title={t('header.vaultProtocolSettings')}
             >
               <Settings size={16} />
             </button>

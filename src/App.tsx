@@ -29,6 +29,7 @@ import { useMotion } from './hooks/useMotion.ts';
 import { useOverlays } from './hooks/useOverlays.ts';
 import { useSyncMeta } from './hooks/useSyncMeta.ts';
 import { useVault } from './hooks/useVault.ts';
+import { useI18n } from './i18n/index.tsx';
 
 import { Prompt, VaultData } from './types.ts';
 import { buildPromptSearchIndex, describeVaultProblems, extractVariables, sanitizeVault, selectPromptEntries } from './utils/vault.ts';
@@ -41,6 +42,7 @@ const PinLock = lazy(() => import('./components/PinLock.tsx').then(m => ({ defau
 const pinLockFallback = <div className="min-h-screen w-full bg-vault-bg" />;
 
 export default function App() {
+  const { t } = useI18n();
   const syncMeta = useSyncMeta();
   const vault = useVault(syncMeta);
   const { data } = vault;
@@ -124,11 +126,11 @@ export default function App() {
       },
       (error: unknown) => {
         console.error('[PromptVault] Clipboard write failed:', error);
-        setCopyError('Could not copy to the clipboard. Your browser may have blocked it, or this page is not on HTTPS.');
+        setCopyError(t('app.copyError'));
         return false;
       },
     );
-  }, [overlays, vault]);
+  }, [overlays, vault, t]);
 
   /** Deleting from the view modal has to close the modal that was showing it. */
   const handleDeletePrompt = useCallback((id: string) => {
@@ -154,13 +156,13 @@ export default function App() {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onerror = () => overlays.setImportError(['The file could not be read.']);
+    reader.onerror = () => overlays.setImportError([t('app.fileCouldNotRead')]);
     reader.onload = (readEvent) => {
       let parsed: unknown;
       try {
         parsed = JSON.parse(String(readEvent.target?.result ?? ''));
       } catch {
-        overlays.setImportError(['The file is not valid JSON.']);
+        overlays.setImportError([t('app.fileNotValidJson')]);
         return;
       }
 
@@ -173,7 +175,7 @@ export default function App() {
       overlays.setPendingImport(sanitizeVault(parsed as VaultData));
     };
     reader.readAsText(file);
-  }, [overlays]);
+  }, [overlays, t]);
 
   const handleLockButtonClick = () => {
     if (vault.isEncrypted) {
@@ -229,14 +231,14 @@ export default function App() {
     ? 'flex flex-1 flex-col max-w-7xl mx-auto w-full'
     : 'space-y-6 max-w-7xl mx-auto';
   const currentViewLabel = showFavorites
-    ? '⭐ Favorites'
+    ? t('app.favoritesView')
     : selectedCategoryId
-      ? `# ${liveCategories.find(c => c.id === selectedCategoryId)?.name || 'Unknown'}`
-      : 'All Prompts';
+      ? `# ${liveCategories.find(c => c.id === selectedCategoryId)?.name || t('common.unknown')}`
+      : t('app.allPrompts');
 
   return (
     <div className="flex h-[100dvh] min-h-[100dvh] w-full bg-vault-bg text-vault-text overflow-hidden transition-colors duration-300 relative z-[1]">
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-vault-accent focus:text-vault-bg focus:rounded-lg focus:text-sm focus:font-bold">Skip to main content</a>
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-vault-accent focus:text-vault-bg focus:rounded-lg focus:text-sm focus:font-bold">{t('app.skipToMain')}</a>
 
       <Sidebar
         categories={liveCategories}
@@ -267,7 +269,7 @@ export default function App() {
 
       <main id="main-content" className="flex-1 flex flex-col min-w-0 h-full min-h-0">
         {/* Visually hidden, so the page has an h1 without the design carrying one. */}
-        <h1 className="sr-only">PromptVault - Your Private AI Prompt Library</h1>
+        <h1 className="sr-only">{t('app.h1')}</h1>
 
         <AppHeader
           isMobile={isMobile}
@@ -289,17 +291,17 @@ export default function App() {
         <div ref={contentAreaRef} data-testid="content-area" className={contentAreaClassName}>
           {vault.needsEncryptionUpgrade && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-vault-accent/30 bg-vault-accent/10 px-4 py-3 text-sm">
-              <span>Your existing vault is stored in the legacy plaintext format. Encrypt it to upgrade safely.</span>
-              <button onClick={() => setSecurityAction('create')} className="btn-primary !rounded-lg !px-4 !py-2 !text-[10px]">Encrypt now</button>
+              <span>{t('app.legacyUpgrade')}</span>
+              <button onClick={() => setSecurityAction('create')} className="btn-primary !rounded-lg !px-4 !py-2 !text-[10px]">{t('app.encryptNow')}</button>
             </div>
           )}
           {showStats ? (
             <div className="max-w-5xl mx-auto">
               <div className="flex items-center justify-between mb-10">
-                <h2 className="text-2xl font-bold tracking-tight">Vault <span className="text-gradient">Intelligence</span></h2>
-                <button onClick={() => setShowStats(false)} className="text-[11px] font-mono text-vault-text-muted hover:text-vault-accent uppercase px-4 py-2 border border-vault-border hover:border-vault-accent/30 rounded-xl transition-all">Back to Prompts</button>
+                <h2 className="text-2xl font-bold tracking-tight">{t('app.vault')} <span className="text-gradient">{t('app.intelligence')}</span></h2>
+                <button onClick={() => setShowStats(false)} className="text-[11px] font-mono text-vault-text-muted hover:text-vault-accent uppercase px-4 py-2 border border-vault-border hover:border-vault-accent/30 rounded-xl transition-all">{t('app.backToPrompts')}</button>
               </div>
-              <Suspense fallback={<div className="flex items-center justify-center py-20 text-vault-text-muted text-sm font-mono">Loading analytics…</div>}>
+              <Suspense fallback={<div className="flex items-center justify-center py-20 text-vault-text-muted text-sm font-mono">{t('app.loadingAnalytics')}</div>}>
                 <StatsDashboard prompts={livePrompts} categories={liveCategories} />
               </Suspense>
             </div>
@@ -308,7 +310,7 @@ export default function App() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <h2 className="text-lg font-bold tracking-tight">{currentViewLabel}</h2>
-                  <span className="badge badge-amber">{filteredPrompts.length} prompts</span>
+                  <span className="badge badge-amber">{t('app.promptsBadge', { count: filteredPrompts.length })}</span>
                 </div>
               </div>
 

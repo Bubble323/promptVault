@@ -7,6 +7,13 @@
 
 import React from 'react';
 import { ShieldAlert, RotateCcw } from 'lucide-react';
+import { DEFAULT_LOCALE, isSupportedLocale, type SupportedLocale } from '../i18n/locales.ts';
+import { translate } from '../i18n/translate.ts';
+
+function currentLocale(): SupportedLocale {
+  const lang = typeof document !== 'undefined' ? document.documentElement.lang : undefined;
+  return isSupportedLocale(lang) ? lang : DEFAULT_LOCALE;
+}
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -40,6 +47,8 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       return this.props.children;
     }
 
+    const t = (key: Parameters<typeof translate>[1]) => translate(currentLocale(), key);
+
     return (
       <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#0D0D0D] text-[#E5E5E5] font-sans p-8">
         <div className="max-w-md text-center space-y-8">
@@ -51,10 +60,10 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
           {/* Message */}
           <div className="space-y-3">
             <h1 className="text-2xl font-bold tracking-tight uppercase" style={{ fontFamily: '"Space Mono", monospace' }}>
-              Vault Error
+              {t('errors.vaultError')}
             </h1>
             <p className="text-sm text-[#888888] leading-relaxed">
-              Something unexpected happened. Your data is safe in local storage - this is just a rendering issue.
+              {t('errors.unexpected')}
             </p>
             {this.state.error && (
               <p className="text-xs text-red-400/70 font-mono bg-red-500/5 border border-red-500/10 rounded-lg px-4 py-3 mt-4 break-words text-left">
@@ -70,7 +79,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               className="flex items-center justify-center gap-2 px-6 py-3 border border-[#2A2A2A] text-[#888888] hover:text-[#f59e0b] hover:border-[#f59e0b] rounded-lg text-xs font-bold uppercase tracking-widest transition-all"
               style={{ fontFamily: '"Space Mono", monospace' }}
             >
-              Try Again
+              {t('errors.tryAgain')}
             </button>
             <button
               onClick={() => window.location.reload()}
@@ -78,7 +87,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               style={{ fontFamily: '"Space Mono", monospace' }}
             >
               <RotateCcw size={14} />
-              Reload Vault
+              {t('errors.reloadVault')}
             </button>
           </div>
         </div>

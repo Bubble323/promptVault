@@ -9,6 +9,7 @@ import { Copy, Star, Check } from 'lucide-react';
 import { Prompt } from '../types.ts';
 import { motion } from 'motion/react';
 import React, { useState, useEffect, useRef, MouseEvent } from 'react';
+import { useI18n } from '../i18n/index.tsx';
 
 interface PromptCardProps {
   prompt: Prompt;
@@ -26,6 +27,7 @@ interface PromptCardProps {
 }
 
 export const PromptCard: React.FC<PromptCardProps> = ({ prompt, onCopy, onToggleFavorite, onClick, enableLayout = true }) => {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -63,7 +65,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt, onCopy, onToggle
       onKeyDown={(e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(prompt); } }}
       role="article"
       tabIndex={0}
-      aria-label={`Prompt: ${prompt.title}`}
+      aria-label={t('card.promptAria', { title: prompt.title })}
       className="group relative flex flex-col h-64 bg-vault-panel/80 border border-vault-border rounded-2xl overflow-hidden cursor-pointer card-hover-glow card-accent-stripe focus:outline-none focus-visible:ring-2 focus-visible:ring-vault-accent/50 focus-visible:ring-offset-2 focus-visible:ring-offset-vault-bg"
     >
       {/* Header */}
@@ -73,7 +75,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt, onCopy, onToggle
         </div>
         <button
           onClick={handleFavorite}
-          aria-label={prompt.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+          aria-label={prompt.isFavorite ? t('card.removeFavorite') : t('card.addFavorite')}
           className={`p-1.5 rounded-md transition-all ${
             prompt.isFavorite 
               ? 'text-vault-accent scale-110' 
@@ -115,7 +117,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt, onCopy, onToggle
         
         <button
           onClick={handleCopy}
-          aria-label={copied ? 'Copied to clipboard' : 'Copy prompt to clipboard'}
+          aria-label={copied ? t('card.copiedClipboard') : t('card.copyClipboard')}
           className={`flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold uppercase tracking-wider text-[10px] transition-all whitespace-nowrap ${
             copied 
               ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20' 
@@ -123,11 +125,11 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt, onCopy, onToggle
           }`}
         >
           {copied ? (
-            <><Check size={11} /> <span>Copied</span></>
+            <><Check size={11} /> <span>{t('card.copied')}</span></>
           ) : (
             <>
               <Copy size={11} />
-              <span>Copy{prompt.usageCount > 0 ? ` · ${prompt.usageCount}` : ''}</span>
+              <span>{t('card.copy')}{prompt.usageCount > 0 ? ` · ${prompt.usageCount}` : ''}</span>
             </>
           )}
         </button>

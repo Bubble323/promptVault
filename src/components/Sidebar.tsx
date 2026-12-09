@@ -9,6 +9,7 @@ import { Plus, ChevronLeft, ChevronRight, Star, Trash2, Edit2, BarChart3, Hash, 
 import { Category, Prompt } from '../types.ts';
 import { motion, AnimatePresence } from 'motion/react';
 import { useState, useCallback } from 'react';
+import { useI18n } from '../i18n/index.tsx';
 import { useIsMobile } from '../hooks/useMediaQuery.ts';
 
 interface SidebarProps {
@@ -44,6 +45,7 @@ export function Sidebar({
   isCollapsed,
   onToggleSidebar,
 }: SidebarProps) {
+  const { t } = useI18n();
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const isMobile = useIsMobile();
@@ -113,7 +115,7 @@ export function Sidebar({
               >
                 {/* Brand Icon */}
                 <div className="pt-6 pb-4 flex justify-center">
-                  <img src="/logo-sm.png" alt="PromptVault Logo" width="28" height="28" className="w-7 h-7 rounded-lg shrink-0 drop-shadow-[0_0_12px_rgba(245,158,11,0.3)]" />
+                  <img src="/logo-sm.png" alt={t('header.promptVaultLogo')} width="28" height="28" className="w-7 h-7 rounded-lg shrink-0 drop-shadow-[0_0_12px_rgba(245,158,11,0.3)]" />
                 </div>
 
                 {/* Nav Icons */}
@@ -121,7 +123,7 @@ export function Sidebar({
                   {/* Favorites */}
                   <button
                     onClick={() => { onToggleFavorites(); handleMobileAutoClose(); }}
-                    data-tooltip="Favorites"
+                    data-tooltip={t('sidebar.favorites')}
                     className={`sidebar-tooltip w-10 h-10 flex items-center justify-center rounded-lg transition-all relative ${showFavorites
                       ? 'bg-vault-accent/10 text-vault-accent shadow-[inset_0_0_12px_rgba(245,158,11,0.08)]'
                       : 'text-vault-text-muted hover:text-vault-accent hover:bg-vault-panel-bright'
@@ -142,7 +144,7 @@ export function Sidebar({
                       onSelectCategory(null);
                       if (showFavorites) onToggleFavorites();
                     }}
-                    data-tooltip="All Prompts"
+                    data-tooltip={t('sidebar.allPrompts')}
                     className={`sidebar-tooltip w-10 h-10 flex items-center justify-center rounded-lg transition-all ${selectedCategoryId === null && !showFavorites
                       ? 'bg-vault-accent/10 text-vault-accent shadow-[inset_0_0_12px_rgba(245,158,11,0.08)]'
                       : 'text-vault-text-muted hover:text-vault-accent hover:bg-vault-panel-bright'
@@ -172,7 +174,7 @@ export function Sidebar({
                   {/* Add Category */}
                   <button
                     onClick={onAddCategory}
-                    data-tooltip="Add Category"
+                    data-tooltip={t('sidebar.addCategory')}
                     className="sidebar-tooltip w-10 h-10 flex items-center justify-center rounded-lg text-vault-accent/60 hover:text-vault-accent hover:bg-vault-panel-bright transition-all"
                   >
                     <Plus size={15} />
@@ -183,7 +185,7 @@ export function Sidebar({
                 <div className="pb-4 pt-3 border-t border-vault-border w-full flex justify-center">
                   <button
                     onClick={() => { onToggleStats(); handleMobileAutoClose(); }}
-                    data-tooltip="Analytics"
+                    data-tooltip={t('sidebar.analytics')}
                     className="sidebar-tooltip w-10 h-10 flex items-center justify-center rounded-lg text-vault-text-muted hover:text-vault-accent hover:bg-vault-panel-bright transition-all"
                   >
                     <BarChart3 size={17} />
@@ -203,12 +205,12 @@ export function Sidebar({
                 {/* Brand */}
                 <div className="p-6 pb-6">
                   <div className="flex items-center gap-3">
-                    <img src="/logo-sm.png" alt="PromptVault Logo" width="32" height="32" className="w-8 h-8 rounded-lg shrink-0 drop-shadow-[0_0_12px_rgba(245,158,11,0.3)]" />
+                    <img src="/logo-sm.png" alt={t('header.promptVaultLogo')} width="32" height="32" className="w-8 h-8 rounded-lg shrink-0 drop-shadow-[0_0_12px_rgba(245,158,11,0.3)]" />
                     <div>
                       <h1 className="text-lg font-bold tracking-tight leading-tight">
                         Prompt<span className="text-vault-accent">Vault</span>
                       </h1>
-                      <p className="text-[9px] font-mono text-vault-text-muted uppercase tracking-[0.15em] mt-0.5">Prompt Intelligence</p>
+                      <p className="text-[9px] font-mono text-vault-text-muted uppercase tracking-[0.15em] mt-0.5">{t('sidebar.promptIntelligence')}</p>
                     </div>
                   </div>
                 </div>
@@ -216,7 +218,7 @@ export function Sidebar({
                 <div className="flex-1 overflow-y-auto px-3 pb-4 space-y-5">
                   {/* Main Filters */}
                   <div className="space-y-1">
-                    <span className="text-[10px] font-mono text-vault-text-muted uppercase tracking-[0.15em] block mb-2 px-3 font-semibold">Library</span>
+                    <span className="text-[10px] font-mono text-vault-text-muted uppercase tracking-[0.15em] block mb-2 px-3 font-semibold">{t('sidebar.library')}</span>
                     <div className="space-y-0.5">
                       <button
                         onClick={onToggleFavorites}
@@ -227,7 +229,7 @@ export function Sidebar({
                       >
                         <div className="flex items-center gap-3">
                           <Star size={15} className={showFavorites ? 'text-vault-accent' : 'text-vault-text-muted group-hover/nav:text-vault-accent'} />
-                          <span className="text-sm">Favorites</span>
+                          <span className="text-sm">{t('sidebar.favorites')}</span>
                         </div>
                         <span className="badge badge-amber text-[9px] py-0 px-1.5">{favoritesCount}</span>
                       </button>
@@ -244,7 +246,7 @@ export function Sidebar({
                       >
                         <div className="flex items-center gap-3">
                           <FolderOpen size={15} className={selectedCategoryId === null && !showFavorites ? 'text-vault-accent' : 'text-vault-text-muted group-hover/nav:text-vault-accent'} />
-                          <span className="text-sm">All Prompts</span>
+                          <span className="text-sm">{t('sidebar.allPrompts')}</span>
                         </div>
                         <span className="badge badge-amber text-[9px] py-0 px-1.5">{prompts.length}</span>
                       </button>
@@ -254,10 +256,10 @@ export function Sidebar({
                   {/* Categories Section */}
                   <div className="space-y-1">
                     <div className="flex items-center justify-between px-3 mb-2">
-                      <h2 className="text-[10px] font-mono text-vault-text-muted uppercase tracking-[0.15em] font-semibold">Categories</h2>
+                      <h2 className="text-[10px] font-mono text-vault-text-muted uppercase tracking-[0.15em] font-semibold">{t('sidebar.categories')}</h2>
                       <button
                         onClick={onAddCategory}
-                        aria-label="Add new category"
+                        aria-label={t('sidebar.addNewCategory')}
                         className="p-1 hover:bg-vault-panel-bright text-vault-text-muted hover:text-vault-accent rounded-md transition-all"
                       >
                         <Plus size={14} />
@@ -305,14 +307,14 @@ export function Sidebar({
                                   <button
                                     onClick={() => handleRenameClick(category)}
                                     className="p-1.5 hover:bg-vault-panel-bright text-vault-text-muted hover:text-vault-accent rounded-md transition-all"
-                                    title="Rename category"
+                                    title={t('sidebar.renameCategory')}
                                   >
                                     <Edit2 size={13} />
                                   </button>
                                   <button
                                     onClick={() => onDeleteCategory(category.id)}
                                     className="p-1.5 hover:bg-vault-panel-bright text-vault-text-muted hover:text-red-400 rounded-md transition-all"
-                                    title="Delete category"
+                                    title={t('sidebar.deleteCategory')}
                                   >
                                     <Trash2 size={13} />
                                   </button>
@@ -330,16 +332,16 @@ export function Sidebar({
                 <div className="p-4 border-t border-vault-border mt-auto">
                   <div className="p-3 rounded-lg bg-vault-bg/50 border border-vault-border/50 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-mono text-vault-text-muted uppercase tracking-[0.1em] font-semibold">Vault Health</span>
+                      <span className="text-[10px] font-mono text-vault-text-muted uppercase tracking-[0.1em] font-semibold">{t('sidebar.vaultHealth')}</span>
                       <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot" />
                     </div>
                     <div className="space-y-2">
                       <div className="flex justify-between items-center text-xs">
-                        <span className="text-vault-text-muted">Total Extractions</span>
+                        <span className="text-vault-text-muted">{t('sidebar.totalExtractions')}</span>
                         <span className="text-vault-accent font-bold font-mono tabular-nums">{prompts.reduce((acc, p) => acc + p.usageCount, 0)}</span>
                       </div>
                       <div className="flex justify-between items-center text-xs">
-                        <span className="text-vault-text-muted">Prompts Stored</span>
+                        <span className="text-vault-text-muted">{t('sidebar.promptsStored')}</span>
                         <span className="text-vault-text font-bold font-mono tabular-nums">{prompts.length}</span>
                       </div>
                     </div>
@@ -348,7 +350,7 @@ export function Sidebar({
                       className="w-full flex items-center justify-center gap-2 py-2 rounded-md border border-vault-border text-vault-text-muted hover:text-vault-accent hover:border-vault-accent/30 transition-all text-[10px] font-mono uppercase tracking-widest"
                     >
                       <BarChart3 size={12} />
-                      <span>View Analytics</span>
+                      <span>{t('sidebar.viewAnalytics')}</span>
                     </button>
                   </div>
                 </div>

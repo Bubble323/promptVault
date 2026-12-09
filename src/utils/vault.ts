@@ -13,6 +13,8 @@
  */
 
 import { Category, DEFAULT_SORT, Prompt, VaultData, isSortOption } from '../types.ts';
+import { DEFAULT_LOCALE, type SupportedLocale } from '../i18n/locales.ts';
+import { getMessages } from '../i18n/messages/index.ts';
 
 /**
  * Document-level shape check, used as the `readJson` validator and by the sync
@@ -145,11 +147,32 @@ export const sanitizeVault = (data: VaultData): VaultData => ({
  */
 export const withoutSecrets = (value: VaultData): VaultData => ({ ...value });
 
-export const formatTimestamp = (value: number | null) => {
-  if (!value) return 'Never';
-  const diffMs = value - Date.now();
+export interface FormatTimestampOptions {
+  /** BCP 47 tag from the supported set. Defaults to DEFAULT_LOCALE ('en'). Never `undefined` → ICU. */
+  locale?: SupportedLocale;
+  /** Injectable clock for deterministic tests. Defaults to Date.now(). */
+  now?: number;
+}
+
+const formatterCache = new Map<SupportedLocale, Intl.RelativeTimeFormat>();
+
+function relativeFormatter(locale: SupportedLocale): Intl.RelativeTimeFormat {
+  let formatter = formatterCache.get(locale);
+  if (!formatter) {
+    formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+    formatterCache.set(locale, formatter);
+  }
+  return formatter;
+}
+
+export function formatTimestamp(value: number | null, options?: FormatTimestampOptions): string {
+  const locale = options?.locale ?? DEFAULT_LOCALE;
+  const messages = getMessages(locale);
+
+  if (!value) return messages.vault.never;
+  const diffMs = value - (options?.now ?? Date.now());
   const absMs = Math.abs(diffMs);
-  if (absMs < 45_000) return 'just now';
+  if (absMs < 45_000) return messages.vault.justNow;
 
   const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
     ['year', 31_536_000_000],
@@ -159,7 +182,7 @@ export const formatTimestamp = (value: number | null) => {
     ['hour', 3_600_000],
     ['minute', 60_000],
   ];
-  const formatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+  const formatter = relativeFormatter(locale);
 
   for (const [unit, unitMs] of units) {
     if (absMs >= unitMs) {
@@ -167,7 +190,7 @@ export const formatTimestamp = (value: number | null) => {
     }
   }
 
-  return 'just now';
+  return messages.vault.justNow;
 };
 
 /** Extract `{{variable}}` names in first-appearance order, de-duplicated. */

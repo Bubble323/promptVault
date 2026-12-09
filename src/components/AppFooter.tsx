@@ -15,6 +15,7 @@
 import { Settings } from 'lucide-react';
 
 import { APP_VERSION } from '../constants.ts';
+import { useI18n } from '../i18n/index.tsx';
 import type { MotionKit } from '../hooks/useMotion.ts';
 import { useOnlineStatus } from '../hooks/useOnlineStatus.ts';
 
@@ -28,6 +29,7 @@ export interface AppFooterProps {
 }
 
 export function AppFooter({ isMobile, isSaved, promptCount, isEncrypted, onOpenSettings, motion }: AppFooterProps) {
+  const { t } = useI18n();
   const MotionSpan = motion.Span;
   const isOnline = useOnlineStatus();
 
@@ -35,7 +37,7 @@ export function AppFooter({ isMobile, isSaved, promptCount, isEncrypted, onOpenS
     const mobileClassName = `text-[9px] font-mono uppercase tracking-widest ${
       isSaved ? 'text-emerald-400' : 'text-vault-text-muted'
     }`;
-    const mobileLabel = isSaved ? '✓ Saved' : `v${APP_VERSION}`;
+    const mobileLabel = isSaved ? t('footer.saved') : `v${APP_VERSION}`;
 
     return (
       /* ─── Mobile Footer: compact bottom action bar ─── */
@@ -60,31 +62,31 @@ export function AppFooter({ isMobile, isSaved, promptCount, isEncrypted, onOpenS
           <span className={`text-[9px] font-mono uppercase tracking-widest ${
             isOnline ? 'text-emerald-400' : 'text-vault-text-muted'
           }`}>
-            {isOnline ? 'Online' : 'Offline'}
+            {isOnline ? t('common.online') : t('common.offline')}
           </span>
         </div>
 
         {/* Center: prompt count pill */}
         <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-vault-panel-bright border border-vault-border">
           <span className="text-[10px] font-mono font-bold text-vault-accent">{promptCount}</span>
-          <span className="text-[9px] font-mono text-vault-text-muted uppercase tracking-wider">prompts</span>
+          <span className="text-[9px] font-mono text-vault-text-muted uppercase tracking-wider">{t('footer.prompts')}</span>
         </div>
 
         {/* Right: settings shortcut */}
         <button
           id="mobile-settings-btn"
           onClick={onOpenSettings}
-          aria-label="Settings"
+          aria-label={t('footer.settings')}
           className="flex items-center gap-1.5 text-vault-text-muted hover:text-vault-accent transition-colors"
         >
           <Settings size={13} />
-          <span className="text-[9px] font-mono uppercase tracking-widest">Settings</span>
+          <span className="text-[9px] font-mono uppercase tracking-widest">{t('footer.settings')}</span>
         </button>
       </footer>
     );
   }
 
-  const desktopLabel = isSaved ? '✓ Saved' : 'Offline-First';
+  const desktopLabel = isSaved ? t('footer.saved') : t('footer.offlineFirst');
   const desktopClassName = isSaved ? 'text-emerald-400/80' : '';
 
   return (
@@ -102,9 +104,9 @@ export function AppFooter({ isMobile, isSaved, promptCount, isEncrypted, onOpenS
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-vault-accent transition-colors normal-case"
-            title="PromptVault by Sagar Biswas (Apache-2.0)"
+            title={t('footer.bySagarTitle')}
           >
-            by Sagar Biswas
+            {t('footer.bySagar')}
           </a>
         </div>
         <div className="flex items-center gap-3">
@@ -123,7 +125,7 @@ export function AppFooter({ isMobile, isSaved, promptCount, isEncrypted, onOpenS
             )}
           </span>
           <span className="text-vault-border">·</span>
-          <span>{isEncrypted ? 'AES-GCM encrypted' : 'Local storage'}</span>
+          <span>{isEncrypted ? t('footer.aesGcmEncrypted') : t('footer.localStorage')}</span>
         </div>
       </div>
     </footer>

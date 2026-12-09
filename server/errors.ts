@@ -5,6 +5,8 @@
  * @license SPDX-License-Identifier: Apache-2.0
  */
 
+import { redactSecrets } from './secrets.ts';
+
 /**
  * An error carrying the HTTP status the client should see.
  *
@@ -15,7 +17,7 @@ export class HttpError extends Error {
   readonly status: number;
 
   constructor(status: number, message: string, options?: ErrorOptions) {
-    super(message, options);
+    super(redactSecrets(message), options);
     this.name = 'HttpError';
     this.status = status;
   }
@@ -37,11 +39,14 @@ export class UpstreamError extends HttpError {
 export class ProviderError extends Error {
   readonly provider: string;
   readonly status: number | undefined;
+  readonly retryAfterMs: number | undefined;
 
-  constructor(provider: string, message: string, status?: number, options?: ErrorOptions) {
-    super(message, options);
+  constructor(provider: string, message: string, status?: number, options?: { retryAfterMs?: number }) {
+    // Never retain an untrusted cause: Node's error inspector prints cause chains.
+    super(redactSecrets(message));
     this.name = 'ProviderError';
-    this.provider = provider;
+    this.provider = redactSecrets(provider);
     this.status = status;
+    this.retryAfterMs = options?.retryAfterMs;
   }
 }

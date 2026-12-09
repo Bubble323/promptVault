@@ -25,9 +25,9 @@ However, PromptVault also includes an intelligent **AI Librarian** that helps yo
 ### Why Does PromptVault Have an API Server?
 If PromptVault is local-first, why does it have an API server at all?
 
-1. **Protecting Expensive AI Keys**: Google Gemini and Groq API keys cost money and grant access to paid compute quotas. If these keys were bundled into the frontend web page, any visitor could open Developer Tools, steal your keys, and run up your bill. The Express server holds these keys safely in its environment variables (`GEMINI_API_KEYS`, `GROQ_API_KEY`).
+1. **Protecting Expensive AI Keys**: Gemini, Groq, OpenAI, and DeepSeek API keys grant access to compute quotas. If these keys were bundled into the frontend web page, any visitor could steal them. The Express server holds these keys in server-only environment variables (`GEMINI_API_KEYS`, `GROQ_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`). Credentials are redacted from upstream errors, logs, health output, and suggestions.
 2. **Stateless Privacy Courier**: The server never records, stores, or logs your prompts. It receives your prompt, asks the AI model for feedback, cleans up the AI's response into neat structured data, and sends it directly back to your browser.
-3. **Dual Provider High Availability**: If Google Gemini is slow, rate-limited, or experiencing downtime, the server automatically routes your prompt to Groq without you noticing any interruption.
+3. **Configurable Provider Fallback**: The server tries configured providers in `AI_PROVIDER_ORDER` (default `gemini,groq,openai,deepseek`). Unconfigured providers are skipped. Each key slot has an independent cooldown; an unavailable provider falls through to the next eligible slot.
 4. **Smart Memory Caching**: If you test the same prompt twice within 30 minutes, the server returns the previous answer in under 15 milliseconds without using up your AI quota.
 
 ---
@@ -122,7 +122,7 @@ Evaluates clarity, identifies flaws, suggests tags, and provides actionable reco
 - `title`: An automatically generated title (clean and human-readable).
 - `category`: The best category selected from the user's provided list (defaults to `General` if none match).
 - `tags`: Up to 8 clean lowercase topical tags.
-- `provider`: Which upstream engine fulfilled the request (e.g., `gemini`, `gemini[0]`, or `groq`).
+- `provider`: Wire-safe upstream ID: `gemini`, `groq`, `openai`, or `deepseek`. Key-slot labels such as `gemini[0]` never appear in suggestion responses.
 
 ---
 
@@ -156,7 +156,7 @@ Rewrites the prompt into a comprehensive, high-quality version with role context
 **Field Descriptions**:
 - `improvedPrompt`: Complete, production-ready rewritten prompt text.
 - `improvementsMade`: Itemized list explaining every enhancement made to the original draft.
-- `provider`: Which AI provider answered the call.
+- `provider`: Which AI provider answered the call (`gemini`, `groq`, `openai`, or `deepseek`), without a slot index.
 
 ---
 
@@ -181,16 +181,26 @@ curl -X GET http://localhost:3002/api/health
   },
   "models": {
     "gemini": "gemini-3.6-flash",
-    "groq": "qwen/qwen3.8-27b"
+    "groq": "qwen/qwen3.8-27b",
+    "openai": "gpt-4o-mini",
+    "deepseek": "deepseek-chat"
   },
   "geminiStructuredOutput": true,
   "providers": {
-    "gemini": {
+    "gemini[0]": {
       "configured": true,
       "lastFailure": null
     },
     "groq": {
       "configured": true,
+      "lastFailure": null
+    },
+    "openai": {
+      "configured": false,
+      "lastFailure": null
+    },
+    "deepseek": {
+      "configured": false,
       "lastFailure": null
     }
   }
@@ -199,6 +209,25 @@ curl -X GET http://localhost:3002/api/health
 
 **Headers Returned**:
 - `Cache-Control: no-store`: Ensures monitoring systems always receive fresh data without proxy caching.
+
+`models` is a registry-generated map from provider ID to configured model name, including providers without keys. `providers` is a registry-generated map of internal slot labels to `{ configured, lastFailure }`. Configured Gemini keys use `gemini[0]`, `gemini[1]`, and so on; an unconfigured provider appears under its ID with `configured: false`.
+
+`lastFailure` is `null` or `{ at, kind, status }`: an ISO timestamp, a closed failure label (`timeout`, `network`, `auth`, `rate_limited`, `bad_request`, `upstream_error`, `truncated`, `empty_response`, `blocked`, or `unknown`), and an upstream status code or `null`. Raw upstream errors, credentials, and endpoint URLs are never included. OpenAI `insufficient_quota` and DeepSeek HTTP 402 insufficient balance are reported as `rate_limited`.
+
+### Provider Configuration and Reliability
+
+| Provider | Server environment | Default base URL | Default deadline |
+| :--- | :--- | :--- | :--- |
+| Gemini | `GEMINI_API_KEYS` (or `GEMINI_API_KEY`), `GEMINI_MODEL`, `GEMINI_TIMEOUT_MS` | Google `generateContent` | 35,000 ms |
+| Groq | `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_TIMEOUT_MS` | `https://api.groq.com/openai/v1` | 20,000 ms |
+| OpenAI / compatible | `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL`, `OPENAI_TIMEOUT_MS` | `https://api.openai.com/v1` | 35,000 ms |
+| DeepSeek | `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL`, `DEEPSEEK_TIMEOUT_MS` | `https://api.deepseek.com` | 35,000 ms |
+
+`AI_PROVIDER_ORDER` is a comma-separated list; only listed providers are attempted. Unknown IDs emit a development startup warning and cause a fatal production configuration error. At least one provider listed in that order must have a configured key. Invalid deadlines fall back to their defaults. Model defaults live in `server/config.ts` and all models can be overridden by environment variables.
+
+OpenAI-compatible requests use `POST {base}/chat/completions`, bearer authentication, and `response_format: { type: "json_object" }`. OpenAI retries a rejected `max_tokens` parameter once with `max_completion_tokens` and remembers that capability for the process. DeepSeek output uses only `message.content`; `reasoning_content` is ignored. Gemini retains its one-shot structured-output downgrade. Groq retains its 6,000-character truncation notice and fixed 1,024-token cap; the other providers use `MAX_OUTPUT_TOKENS` (default 8,192).
+
+All providers share per-slot cooldowns: rate limits use `Retry-After` (seconds or HTTP date), a supported body retry hint, or 60 seconds; authentication failures use one hour; timeouts, network failures, and upstream 5xx errors use 60 seconds. Distinct concurrent requests prefer free slots, then retry deferred busy slots that remain outside cooldown; a busy slot alone never causes a 502. Identical requests share a single in-flight result. Invalid model JSON triggers exactly one repair attempt through the provider chain.
 
 ---
 
@@ -231,8 +260,8 @@ All error responses from the API return a standardized JSON object with a human-
 | **404 Not Found** | Unknown Route | The requested URL does not match any known API endpoint. | `"Unknown API route: POST /api/unknown"` |
 | **413 Payload Too Large** | Size Exceeded | The incoming JSON request body exceeds the 1 MB parser ceiling. | `"Request body is too large."` |
 | **429 Too Many Requests** | Rate Limit Exceeded | Client exceeded 30 requests per minute. | `"Too many requests. Please wait a moment before trying again."` |
-| **502 Bad Gateway** | Upstream AI Down | Both Gemini and Groq failed, timed out, or returned invalid JSON. | `"Every AI provider failed. Check API keys, quota, and network connectivity."` |
-| **503 Service Unavailable** | Unconfigured Server | The server is running without any Gemini or Groq API keys configured. | `"The AI service is not configured on this server."` |
+| **502 Bad Gateway** | Upstream AI Down | Every eligible provider failed, is cooling down, or returned invalid JSON. | `"Every AI provider failed. Check API keys, quota, and network connectivity."` |
+| **503 Service Unavailable** | Unconfigured Server | No provider listed in `AI_PROVIDER_ORDER` has a configured API key. | `"The AI service is not configured on this server."` |
 
 ---
 

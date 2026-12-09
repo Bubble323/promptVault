@@ -29,7 +29,6 @@ export interface ImproveResult {
 
 /**
  * The wire shape of `POST /api/suggest`. `provider` tells the client which
- * upstream actually answered, which is what makes the Gemini→Groq fallback
- * visible instead of silent.
+ * upstream actually answered. It is a wire-safe ID, never an internal key slot.
  */
 export type SuggestionResult = (AnalyzeResult | ImproveResult) & { provider: string };

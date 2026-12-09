@@ -114,6 +114,30 @@ describe('startup validation', () => {
     expect(() => config.validateConfig()).toThrow('No API keys configured');
   });
 
+  it.each(['development', 'production'])('requires a configured provider inside the active order in %s', async (environment) => {
+    vi.stubEnv('NODE_ENV', environment);
+    vi.stubEnv('ALLOWED_ORIGINS', 'https://app.example');
+    vi.stubEnv('OPENAI_API_KEY', 'fixture-openai-key');
+    vi.stubEnv('AI_PROVIDER_ORDER', 'gemini,deepseek');
+    const config = await load();
+    if (environment === 'production') {
+      expect(() => config.validateConfig()).toThrow('No API keys configured for providers in AI_PROVIDER_ORDER');
+    } else {
+      expect(() => config.validateConfig()).not.toThrow();
+      expect(console.error).toHaveBeenCalledWith(expect.stringContaining('No API keys configured for providers in AI_PROVIDER_ORDER'));
+    }
+  });
+
+  it('accepts an active configured provider while other configured providers are excluded', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('ALLOWED_ORIGINS', 'https://app.example');
+    vi.stubEnv('OPENAI_API_KEY', 'fixture-openai-key');
+    vi.stubEnv('GROQ_API_KEY', 'fixture-groq-key');
+    vi.stubEnv('AI_PROVIDER_ORDER', 'deepseek,groq');
+    const config = await load();
+    expect(() => config.validateConfig()).not.toThrow();
+  });
+
   it('retains the production origin allowlist requirement', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('DEEPSEEK_API_KEY', 'fixture-key');

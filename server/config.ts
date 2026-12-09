@@ -198,8 +198,17 @@ export function validateConfig(): void {
     else console.warn(`[ai-proxy] ${message} Ignoring unknown providers.`);
   }
 
-  if (!HAS_GEMINI && !GROQ_API_KEY && !OPENAI_API_KEY && !DEEPSEEK_API_KEY) {
-    const message = 'No API keys configured. Set GEMINI_API_KEYS (or GEMINI_API_KEY), GROQ_API_KEY, OPENAI_API_KEY, or DEEPSEEK_API_KEY.';
+  // Match registry dispatch without importing adapters into their own config.
+  // A config -> registry -> adapter -> config cycle would read uninitialized keys.
+  const configured: Record<ProviderId, boolean> = {
+    gemini: HAS_GEMINI,
+    groq: Boolean(GROQ_API_KEY),
+    openai: Boolean(OPENAI_API_KEY),
+    deepseek: Boolean(DEEPSEEK_API_KEY),
+  };
+  if (!AI_PROVIDER_ORDER.some((id) => configured[id])) {
+    const message = 'No API keys configured for providers in AI_PROVIDER_ORDER. Set GEMINI_API_KEYS (or GEMINI_API_KEY), ' +
+      'GROQ_API_KEY, OPENAI_API_KEY, or DEEPSEEK_API_KEY and include that provider in AI_PROVIDER_ORDER.';
     if (IS_PRODUCTION) fatal.push(message);
     else console.error(`[ai-proxy] ⚠  ${message} The AI Librarian will not work.`);
   }

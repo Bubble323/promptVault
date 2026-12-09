@@ -12,6 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Bilingual i18n (`en` / `zh-CN`):** Type-safe translation core in `src/i18n/` with zero new dependencies, compile-time dictionary parity between locales, a persistent display-language switcher in Settings, and full string extraction across the UI. The `formatTimestamp` helper is now locale-hermetic: it always takes a concrete supported locale (defaulting to `en`) and an injectable clock, fixing the Chinese-Windows baseline test failure.
 - Multi-provider AI Librarian with configurable Gemini, Groq, OpenAI-compatible, and DeepSeek fallback order, per-slot cooldowns, and credential-safe diagnostics.
 
+### Changed
+- `/api/health.providers` reports a single configured Gemini key as `gemini[0]` (previously `gemini`); suggestion responses continue to use the provider ID `gemini`.
+
 ---
 
 ## [2.2.1] - 2026-10-22

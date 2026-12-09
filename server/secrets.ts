@@ -3,7 +3,8 @@ const secrets = new Set<string>();
 
 export function registerSecrets(values: readonly string[]): void {
   for (const value of values) {
-    if (value) secrets.add(value);
+    // Very short misconfigured keys would corrupt ordinary log and model text.
+    if (value.length >= 8) secrets.add(value);
   }
 }
 

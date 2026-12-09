@@ -16,6 +16,8 @@ import { buildAnalyzePrompt } from './prompts/analyze.ts';
 import { buildImprovePrompt } from './prompts/improve.ts';
 import { ANALYZE_SCHEMA, IMPROVE_SCHEMA, REPAIR_NOTICE } from './prompts/shared.ts';
 import { getOrderedProviders, providerRegistry } from './providers/registry.ts';
+import type { AiProvider } from './providers/types.ts';
+import { redactSecrets } from './secrets.ts';
 import type { Mode, SuggestionResult } from './types.ts';
 
 const cache = createResponseCache<SuggestionResult>({
@@ -59,7 +61,7 @@ function classify(error: unknown): { kind: FailureKind; status: number | null } 
 
 const lastFailures = new Map<string, NonNullable<ProviderStatus['lastFailure']>>();
 const cooldownUntil = new Map<string, number>();
-const inFlight = new Set<string>();
+const inFlight = new Map<string, number>();
 
 function isCoolingDown(slot: string): boolean {
   const until = cooldownUntil.get(slot);
@@ -89,9 +91,10 @@ function recordFailure(slot: string, error: unknown): string {
     cooldownUntil.set(slot, Date.now() + duration);
   }
 
-  // Do not log arbitrary errors or cause chains, even for an unexpected failure.
+  // Keep redacted diagnostics in logs; health and cause summaries stay closed.
   const detail = `${slot}: ${kind}${status === null ? '' : ` (HTTP ${status})`}`;
-  console.warn(`[ai-proxy] ${detail}${cooldownMs === undefined ? '' : '; cooldown active'}`);
+  const message = error instanceof Error ? redactSecrets(error.message).slice(0, 500) : 'unknown error';
+  console.warn(`[ai-proxy] ${detail}${cooldownMs === undefined ? '' : '; cooldown active'}: ${message}`);
   return detail;
 }
 
@@ -122,6 +125,23 @@ interface ProviderOutcome {
 
 async function callProviders(promptText: string, schema: unknown): Promise<ProviderOutcome> {
   const failures: string[] = [];
+  const busy: Array<[AiProvider, string]> = [];
+
+  async function attempt(provider: AiProvider, slot: string): Promise<ProviderOutcome | undefined> {
+    inFlight.set(slot, (inFlight.get(slot) ?? 0) + 1);
+    try {
+      return { provider: provider.id, rawText: await provider.request(slot, promptText, schema) };
+    } catch (error) {
+      failures.push(recordFailure(slot, error));
+      return undefined;
+    } finally {
+      const remaining = inFlight.get(slot)! - 1;
+      if (remaining === 0) inFlight.delete(slot);
+      else inFlight.set(slot, remaining);
+    }
+  }
+
+  // Prefer idle slots across the chain to avoid piling onto a busy key.
   for (const provider of getOrderedProviders()) {
     if (!provider.isConfigured()) continue;
     for (const slot of provider.slots) {
@@ -130,18 +150,23 @@ async function callProviders(promptText: string, schema: unknown): Promise<Provi
         continue;
       }
       if (inFlight.has(slot)) {
-        failures.push(`${slot}: concurrent call in progress`);
+        busy.push([provider, slot]);
         continue;
       }
-      inFlight.add(slot);
-      try {
-        return { provider: provider.id, rawText: await provider.request(slot, promptText, schema) };
-      } catch (error) {
-        failures.push(recordFailure(slot, error));
-      } finally {
-        inFlight.delete(slot);
-      }
+      const outcome = await attempt(provider, slot);
+      if (outcome) return outcome;
     }
+  }
+
+  // A busy slot remains eligible. Re-check cooldown after other calls have run:
+  // its concurrent request may have reported a rate limit or auth failure.
+  for (const [provider, slot] of busy) {
+    if (isCoolingDown(slot)) {
+      failures.push(`${slot}: cooldown active`);
+      continue;
+    }
+    const outcome = await attempt(provider, slot);
+    if (outcome) return outcome;
   }
   if (failures.length === 0) {
     throw new HttpError(503, 'The AI service is not configured on this server.');

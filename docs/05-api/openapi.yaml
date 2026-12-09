@@ -174,7 +174,7 @@ paths:
               example:
                 error: "Too many requests. Please wait a moment before trying again."
         '502':
-          description: Every eligible provider failed, is busy or cooling down, or returned invalid JSON.
+          description: Every eligible provider failed, is cooling down, or returned invalid JSON.
           content:
             application/json:
               schema:

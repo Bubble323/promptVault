@@ -155,18 +155,113 @@ describe.each(ids)('%s reliability', (id) => {
     expect(getCacheStats()).toEqual({ entries: 1, pending: 0 });
   });
 
-  it('skips an occupied slot for a different concurrent prompt', async () => {
+  it('serves two distinct concurrent prompts when its only slot is busy', async () => {
     configure(id);
-    let release!: (response: Response) => void;
-    const fetchMock = vi.fn<typeof fetch>().mockReturnValue(new Promise<Response>((resolve) => { release = resolve; }));
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () => {
+      await pending;
+      return answer(id);
+    });
     vi.stubGlobal('fetch', fetchMock);
     const { generateSuggestion } = await load();
     const first = generateSuggestion(input());
-    await expect(generateSuggestion(input('A different prompt'))).rejects.toMatchObject({ status: 502 });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    release(answer(id));
-    expect((await first).provider).toBe(id);
+    const second = generateSuggestion(input('A different prompt'));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    release();
+    const results = await Promise.all([first, second]);
+    expect(results.map((result) => result.provider)).toEqual([id, id]);
   });
+});
+
+it('prefers the free second Gemini key while the first key is in flight', async () => {
+  vi.stubEnv('GEMINI_API_KEYS', 'fixture-key-one,fixture-key-two');
+  let releaseFirst!: (response: Response) => void;
+  const fetchMock = vi.fn<typeof fetch>()
+    .mockReturnValueOnce(new Promise<Response>((resolve) => { releaseFirst = resolve; }))
+    .mockResolvedValueOnce(answer('gemini'));
+  vi.stubGlobal('fetch', fetchMock);
+  const { generateSuggestion } = await load();
+  const first = generateSuggestion(input());
+  expect((await generateSuggestion(input('A distinct concurrent prompt'))).provider).toBe('gemini');
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(fetchMock.mock.calls.map(([, init]) => (init!.headers as Record<string, string>)['x-goog-api-key']))
+    .toEqual(['fixture-key-one', 'fixture-key-two']);
+  releaseFirst(answer('gemini'));
+  expect((await first).provider).toBe('gemini');
+});
+
+it('skips a deferred busy slot if its concurrent request trips cooldown before pass two', async () => {
+  configure('groq', 'openai');
+  let releaseGroq!: (response: Response) => void;
+  let releaseOpenai!: (response: Response) => void;
+  const fetchMock = vi.fn<typeof fetch>()
+    .mockReturnValueOnce(new Promise<Response>((resolve) => { releaseGroq = resolve; }))
+    .mockReturnValueOnce(new Promise<Response>((resolve) => { releaseOpenai = resolve; }))
+    .mockResolvedValueOnce(answer('openai'));
+  vi.stubGlobal('fetch', fetchMock);
+  const { generateSuggestion, getProviderStatus } = await load();
+  const first = generateSuggestion(input());
+  const deferred = generateSuggestion(input('A distinct concurrent prompt'));
+  expect(fetchMock.mock.calls.map(([url]) => providerForUrl(url))).toEqual(['groq', 'openai']);
+  // The first request trips Groq's cooldown and completes through busy OpenAI.
+  releaseGroq(new Response('rate limited', { status: 429 }));
+  expect((await first).provider).toBe('openai');
+  expect(getProviderStatus().groq?.lastFailure).toMatchObject({ kind: 'rate_limited', status: 429 });
+  // The other request must not retry its deferred Groq slot after OpenAI fails.
+  releaseOpenai(new Response('invalid model', { status: 400 }));
+  await expect(deferred).rejects.toMatchObject({ name: 'UpstreamError', status: 502 });
+  expect(fetchMock.mock.calls.map(([url]) => providerForUrl(url))).toEqual(['groq', 'openai', 'openai']);
+});
+
+it('keeps an overlapping slot busy until every request using it has settled', async () => {
+  vi.stubEnv('GEMINI_API_KEYS', 'fixture-key-one,fixture-key-two');
+  let releaseFirst!: (response: Response) => void;
+  let releaseOverlap!: (response: Response) => void;
+  let reportOverlap!: () => void;
+  const firstResponse = new Promise<Response>((resolve) => { releaseFirst = resolve; });
+  const overlapResponse = new Promise<Response>((resolve) => { releaseOverlap = resolve; });
+  const overlapStarted = new Promise<void>((resolve) => { reportOverlap = resolve; });
+  let primaryCalls = 0;
+  let secondaryCalls = 0;
+  const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
+    const key = (init!.headers as Record<string, string>)['x-goog-api-key'];
+    if (key === 'fixture-key-one') {
+      primaryCalls++;
+      if (primaryCalls === 1) return firstResponse;
+      if (primaryCalls === 2) {
+        reportOverlap();
+        return overlapResponse;
+      }
+    } else if (++secondaryCalls === 1) {
+      return new Response('invalid model', { status: 400 });
+    }
+    return answer('gemini');
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  const { generateSuggestion } = await load();
+  const first = generateSuggestion(input());
+  const overlap = generateSuggestion(input('A second prompt'));
+  await overlapStarted;
+  releaseFirst(answer('gemini'));
+  expect((await first).provider).toBe('gemini');
+  expect((await generateSuggestion(input('A third prompt'))).provider).toBe('gemini');
+  // Slot 0 is still occupied by overlap, so the third request must use slot 1.
+  expect(primaryCalls).toBe(2);
+  expect(secondaryCalls).toBe(2);
+  releaseOverlap(answer('gemini'));
+  expect((await overlap).provider).toBe('gemini');
+});
+
+it('logs redacted upstream diagnostics while health retains only closed failure fields', async () => {
+  configure('groq');
+  vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(`model not found for key ${SENTINEL}`, { status: 400 })));
+  const { generateSuggestion, getProviderStatus } = await load();
+  await expect(generateSuggestion(input())).rejects.toMatchObject({ status: 502 });
+  expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('model not found for key [REDACTED]'));
+  expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toContain(SENTINEL);
+  expect(getProviderStatus().groq?.lastFailure).toEqual({ at: now.toISOString(), kind: 'bad_request', status: 400 });
+  expect(JSON.stringify(getProviderStatus())).not.toContain('model not found');
 });
 
 it.each([

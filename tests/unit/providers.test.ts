@@ -269,3 +269,16 @@ it('does not loop when Gemini plain generation also fails', async () => {
   await expect(provider.request(provider.slots[0]!, 'JSON', schema)).rejects.toMatchObject({ status: 400 });
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });
+
+it('ignores short misconfigured secrets so ordinary text remains intact', async () => {
+  const { registerSecrets, redactSecrets } = await import('../../server/secrets.ts');
+  registerSecrets(['', 'a', 'ok', 'seven77']);
+  const message = 'a token is ok: seven77';
+  expect(redactSecrets(message)).toBe(message);
+});
+
+it('redacts credentials at the eight-character minimum', async () => {
+  const { registerSecrets, redactSecrets } = await import('../../server/secrets.ts');
+  registerSecrets(['eight888']);
+  expect(redactSecrets('credential eight888')).toBe('credential [REDACTED]');
+});

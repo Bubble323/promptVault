@@ -11,6 +11,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
+import { PROVIDER_IDS, type ProviderId } from './providers/types.ts';
+import { redactSecrets, registerSecrets } from './secrets.ts';
 
 /**
  * Deliberately NOT `{ override: true }`.
@@ -43,6 +45,12 @@ function num(value: string | undefined, fallback: number): number {
   if (value === undefined || value.trim() === '') return fallback;
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+/** AbortSignal.timeout requires a positive integer within the timer range. */
+function timeout(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 && parsed <= 2_147_483_647 ? parsed : fallback;
 }
 
 /** Read the real version from package.json instead of hardcoding one that drifts. */
@@ -87,9 +95,26 @@ function parseGeminiKeys(): string[] {
 export const GEMINI_API_KEYS: readonly string[] = parseGeminiKeys();
 /** Convenience: true when at least one Gemini key is configured. */
 export const HAS_GEMINI = GEMINI_API_KEYS.length > 0;
-export const GROQ_API_KEY = process.env.GROQ_API_KEY ?? '';
+export const GROQ_API_KEY = (process.env.GROQ_API_KEY ?? '').trim();
+export const OPENAI_API_KEY = (process.env.OPENAI_API_KEY ?? '').trim();
+export const DEEPSEEK_API_KEY = (process.env.DEEPSEEK_API_KEY ?? '').trim();
+registerSecrets([...GEMINI_API_KEYS, GROQ_API_KEY, OPENAI_API_KEY, DEEPSEEK_API_KEY]);
+
 export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
 export const GROQ_MODEL = process.env.GROQ_MODEL || 'qwen/qwen3.8-27b';
+export const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+export const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || 'deepseek-chat';
+export const OPENAI_BASE_URL = (process.env.OPENAI_BASE_URL?.trim() || 'https://api.openai.com/v1').replace(/\/+$/, '');
+export const DEEPSEEK_BASE_URL = (process.env.DEEPSEEK_BASE_URL?.trim() || 'https://api.deepseek.com').replace(/\/+$/, '');
+
+const rawProviderIds =
+  (process.env.AI_PROVIDER_ORDER?.trim() || PROVIDER_IDS.join(','))
+    .split(',').map((id) => id.trim()).filter(Boolean);
+const requestedProviderIds = [...new Set(rawProviderIds.map((id) => id.toLowerCase()))];
+const unknownProviderIds = rawProviderIds.filter((id) => !(PROVIDER_IDS as readonly string[]).includes(id.toLowerCase()));
+export const AI_PROVIDER_ORDER: readonly ProviderId[] = requestedProviderIds.filter(
+  (id): id is ProviderId => (PROVIDER_IDS as readonly string[]).includes(id)
+);
 
 /**
  * Upstream request deadlines. Without these a hung connection to the primary
@@ -97,8 +122,10 @@ export const GROQ_MODEL = process.env.GROQ_MODEL || 'qwen/qwen3.8-27b';
  * client gives up - which silently defeats the whole point of having two
  * providers.
  */
-export const GEMINI_TIMEOUT_MS = num(process.env.GEMINI_TIMEOUT_MS, 35_000);
-export const GROQ_TIMEOUT_MS = num(process.env.GROQ_TIMEOUT_MS, 20_000);
+export const GEMINI_TIMEOUT_MS = timeout(process.env.GEMINI_TIMEOUT_MS, 35_000);
+export const GROQ_TIMEOUT_MS = timeout(process.env.GROQ_TIMEOUT_MS, 20_000);
+export const OPENAI_TIMEOUT_MS = timeout(process.env.OPENAI_TIMEOUT_MS, 35_000);
+export const DEEPSEEK_TIMEOUT_MS = timeout(process.env.DEEPSEEK_TIMEOUT_MS, 35_000);
 
 /**
  * Generation budget. Reasoning-capable models spend tokens on thoughts that are
@@ -108,7 +135,7 @@ export const GROQ_TIMEOUT_MS = num(process.env.GROQ_TIMEOUT_MS, 20_000);
  */
 export const MAX_OUTPUT_TOKENS = num(process.env.MAX_OUTPUT_TOKENS, 8_192);
 
-/** Both providers share this so the two upstreams behave comparably. */
+/** Shared generation temperature. */
 export const TEMPERATURE = 0.3;
 
 // --- Server ----------------------------------------------------------------
@@ -159,14 +186,20 @@ export const RATE_LIMIT_MAX = 30;
 
 /**
  * Fail fast on configurations that are unsafe in production, rather than
- * booting into a subtly broken state. Only exits in production; development
+ * booting into a subtly broken state. Only throws in production; development
  * gets warnings so the app stays easy to run without keys.
  */
 export function validateConfig(): void {
   const fatal: string[] = [];
 
-  if (!HAS_GEMINI && !GROQ_API_KEY) {
-    const message = 'No API keys configured. Set GEMINI_API_KEYS (or GEMINI_API_KEY) or GROQ_API_KEY in your .env file.';
+  if (unknownProviderIds.length > 0) {
+    const message = redactSecrets(`Unknown AI_PROVIDER_ORDER provider IDs: ${unknownProviderIds.join(', ')}.`);
+    if (IS_PRODUCTION) fatal.push(message);
+    else console.warn(`[ai-proxy] ${message} Ignoring unknown providers.`);
+  }
+
+  if (!HAS_GEMINI && !GROQ_API_KEY && !OPENAI_API_KEY && !DEEPSEEK_API_KEY) {
+    const message = 'No API keys configured. Set GEMINI_API_KEYS (or GEMINI_API_KEY), GROQ_API_KEY, OPENAI_API_KEY, or DEEPSEEK_API_KEY.';
     if (IS_PRODUCTION) fatal.push(message);
     else console.error(`[ai-proxy] ⚠  ${message} The AI Librarian will not work.`);
   }
@@ -184,6 +217,6 @@ export function validateConfig(): void {
   if (fatal.length > 0) {
     for (const message of fatal) console.error(`[ai-proxy] ✖  ${message}`);
     console.error('[ai-proxy] Refusing to start in production with the configuration above.');
-    process.exit(1);
+    throw new Error(fatal.join(' '));
   }
 }

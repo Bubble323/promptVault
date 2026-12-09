@@ -6,7 +6,9 @@
  */
 
 import type { ErrorRequestHandler, RequestHandler } from 'express';
+import { inspect } from 'node:util';
 import { HttpError } from '../errors.ts';
+import { redactSecrets } from '../secrets.ts';
 
 /**
  * JSON 404 for unmatched `/api/*` routes.
@@ -58,11 +60,11 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _ne
   // these became a 500, which points the reader at the server for what is
   // squarely a client-side mistake.
   if (status >= 500) {
-    // Node's inspector already unwraps and prints the `cause` chain.
-    console.error('[ai-proxy] Unhandled error:', error);
+    // Inspect first so redaction also covers nested causes and parser excerpts.
+    console.error('[ai-proxy] Unhandled error:', redactSecrets(inspect(error)));
   } else {
     const detail = error instanceof Error ? error.message : String(error);
-    console.warn(`[ai-proxy] ${status}: ${detail}`);
+    console.warn(`[ai-proxy] ${status}: ${redactSecrets(detail)}`);
   }
 
   // Headers already flushed means a stream failed mid-response; there is no

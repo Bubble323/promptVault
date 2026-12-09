@@ -7,8 +7,6 @@
 
 import { Router } from 'express';
 import {
-  GEMINI_MODEL,
-  GROQ_MODEL,
   MAX_CATEGORIES,
   MAX_CATEGORIES_TOTAL_LENGTH,
   MAX_PROMPT_LENGTH,
@@ -17,6 +15,7 @@ import {
 } from './config.ts';
 import { HttpError } from './errors.ts';
 import { isStructuredOutputEnabled } from './providers/gemini.ts';
+import { getProviderModels } from './providers/registry.ts';
 import { getCacheStats, getProviderStatus, generateSuggestion } from './suggest.ts';
 import type { Mode } from './types.ts';
 
@@ -84,7 +83,7 @@ export function createApiRouter(): Router {
       version: VERSION,
       uptimeSeconds: Math.round(process.uptime()),
       cache: getCacheStats(),
-      models: { gemini: GEMINI_MODEL, groq: GROQ_MODEL },
+      models: getProviderModels(),
       geminiStructuredOutput: isStructuredOutputEnabled(),
       providers: getProviderStatus(),
     });

@@ -16,8 +16,9 @@
  * Static, not lazy: this is in the first paint.
  */
 
-import { Cloud, Lock, LogOut, Moon, Plus, Search, Settings, Sun, Unlock, User } from 'lucide-react';
+import { Cloud, Lock, LogOut, Moon, Plus, Search, Settings, Sun, Unlock, User, Wrench } from 'lucide-react';
 
+import { devtoolsShellLabels } from '../features/devtools/labels.ts';
 import { useI18n } from '../i18n/index.tsx';
 import type { CloudSyncController } from '../hooks/useCloudSync.ts';
 import { SortOption } from '../types.ts';
@@ -37,6 +38,8 @@ export interface AppHeaderProps {
   onLockClick: () => void;
   onNewPrompt: () => void;
   onOpenSettings: () => void;
+  onOpenDevTools?: () => void;
+  isDevToolsOpen?: boolean;
   sync: CloudSyncController;
 }
 
@@ -66,11 +69,14 @@ export function AppHeader({
   onLockClick,
   onNewPrompt,
   onOpenSettings,
+  onOpenDevTools,
+  isDevToolsOpen = false,
   sync,
 }: AppHeaderProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const themeLabel = isDarkMode ? t('header.switchToLight') : t('header.switchToDark');
   const lockLabel = hasPin ? t('header.lockVault') : t('header.encryptVault');
+  const devToolsLabel = devtoolsShellLabels[locale].openDrawer;
 
   return (
     <header
@@ -142,6 +148,20 @@ export function AppHeader({
               >
                 <Plus size={15} />
               </button>
+
+              {onOpenDevTools && (
+                <button
+                  id="mobile-devtools-toggle"
+                  type="button"
+                  onClick={onOpenDevTools}
+                  aria-label={devToolsLabel}
+                  aria-expanded={isDevToolsOpen}
+                  title={devToolsLabel}
+                  className="w-9 h-9 flex items-center justify-center border border-vault-border text-vault-text-muted hover:text-vault-accent hover:border-vault-accent rounded-lg transition-colors"
+                >
+                  <Wrench size={15} aria-hidden="true" />
+                </button>
+              )}
 
               <button
                 id="mobile-theme-toggle"
@@ -258,6 +278,19 @@ export function AppHeader({
             </button>
 
             <SortControl value={sortBy} onChange={onSortChange} />
+
+            {onOpenDevTools && (
+              <button
+                type="button"
+                onClick={onOpenDevTools}
+                className="p-2.5 border border-vault-border text-vault-text-muted hover:text-vault-accent hover:border-vault-accent/30 rounded-xl transition-all"
+                aria-label={devToolsLabel}
+                aria-expanded={isDevToolsOpen}
+                title={devToolsLabel}
+              >
+                <Wrench size={16} aria-hidden="true" />
+              </button>
+            )}
 
             <button
               onClick={onToggleTheme}

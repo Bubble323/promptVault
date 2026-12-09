@@ -7,6 +7,7 @@
 
 import { Command } from 'lucide-react';
 
+import { devtoolsShellLabels } from '../features/devtools/labels.ts';
 import { useI18n } from '../i18n/index.tsx';
 import type { MessageKey } from '../i18n/translate.ts';
 import { Modal } from './Modal.tsx';
@@ -19,17 +20,31 @@ const SHORTCUTS: { label: MessageKey; keys: string[]; uppercase?: boolean }[] = 
 ];
 
 export function ShortcutsModal({ onClose }: { onClose: () => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const entries = [
+    ...SHORTCUTS.map(({ label, keys, uppercase }) => ({
+      id: label,
+      text: t(label),
+      keys,
+      uppercase,
+    })),
+    {
+      id: 'devtools.toggle',
+      text: devtoolsShellLabels[locale].shortcutLabel,
+      keys: ['⌘', '.'],
+      uppercase: false,
+    },
+  ];
   return (
     <Modal isOpen={true} onClose={onClose} title={t('shortcuts.title')}>
       <div className="space-y-6">
         <div className="grid grid-cols-1 gap-3">
-          {SHORTCUTS.map(({ label, keys, uppercase }) => (
+          {entries.map(({ id, text, keys, uppercase }) => (
             <div
-              key={label}
+              key={id}
               className="flex items-center justify-between p-4 bg-vault-bg border border-vault-border rounded-xl"
             >
-              <span className="text-xs font-mono uppercase tracking-widest text-vault-text-muted">{t(label)}</span>
+              <span className="text-xs font-mono uppercase tracking-widest text-vault-text-muted">{text}</span>
               <div className="flex gap-1">
                 {keys.map((key) => (
                   <kbd

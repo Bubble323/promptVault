@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 
+import { useI18n } from '../../i18n/index.tsx';
 import { estimateTokens } from '../../utils/devtools/estimateTokens.ts';
 import { formatSnippet } from '../../utils/devtools/formatSnippet.ts';
 import { validateJson } from '../../utils/devtools/validateJson.ts';
@@ -76,11 +77,13 @@ function formatCount(value: number, locale: DevtoolsLocale): string {
 export function DevUtilityDrawer({
   isOpen,
   onClose,
-  locale = 'en',
+  locale,
   messages,
   initialTab = 'format',
 }: DevUtilityDrawerProps) {
-  const m = messages ?? getDevtoolsMessages(locale);
+  const { locale: contextLocale } = useI18n();
+  const activeLocale: DevtoolsLocale = locale ?? contextLocale;
+  const m = messages ?? getDevtoolsMessages(activeLocale);
 
   const baseId = useId();
   const titleId = `${baseId}-title`;
@@ -564,7 +567,7 @@ export function DevUtilityDrawer({
                     data-testid="devtools-token-count"
                     className="mt-1 font-mono text-xl font-bold text-vault-accent"
                   >
-                    {formatCount(tokenEstimate.tokens, locale)}
+                    {formatCount(tokenEstimate.tokens, activeLocale)}
                   </div>
                 </div>
                 <div className="rounded-xl border border-vault-border bg-vault-bg p-3">
@@ -575,7 +578,7 @@ export function DevUtilityDrawer({
                     data-testid="devtools-char-count"
                     className="mt-1 font-mono text-xl font-bold text-vault-text"
                   >
-                    {formatCount(tokenEstimate.characters, locale)}
+                    {formatCount(tokenEstimate.characters, activeLocale)}
                   </div>
                 </div>
                 <div className="rounded-xl border border-vault-border bg-vault-bg p-3">
@@ -586,7 +589,7 @@ export function DevUtilityDrawer({
                     data-testid="devtools-word-count"
                     className="mt-1 font-mono text-xl font-bold text-vault-text"
                   >
-                    {formatCount(tokenEstimate.words, locale)}
+                    {formatCount(tokenEstimate.words, activeLocale)}
                   </div>
                 </div>
                 <div className="rounded-xl border border-vault-border bg-vault-bg p-3">
@@ -597,7 +600,7 @@ export function DevUtilityDrawer({
                     data-testid="devtools-line-count"
                     className="mt-1 font-mono text-xl font-bold text-vault-text"
                   >
-                    {formatCount(tokenEstimate.lines, locale)}
+                    {formatCount(tokenEstimate.lines, activeLocale)}
                   </div>
                 </div>
               </div>

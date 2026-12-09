@@ -19,6 +19,13 @@ export interface ShortcutHandlers {
   newPrompt: () => void;
   closeOverlays: () => void;
   toggleShortcuts: () => void;
+  toggleDevTools?: () => void;
+}
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
 export function useKeyboardShortcuts(enabled: boolean, handlers: ShortcutHandlers) {
@@ -44,6 +51,15 @@ export function useKeyboardShortcuts(enabled: boolean, handlers: ShortcutHandler
       } else if (isCmdOrCtrl && event.key === 'n') {
         event.preventDefault();
         handlersRef.current.newPrompt();
+      } else if (
+        isCmdOrCtrl &&
+        !event.shiftKey &&
+        !event.altKey &&
+        event.key === '.' &&
+        !isEditableTarget(event.target)
+      ) {
+        event.preventDefault();
+        handlersRef.current.toggleDevTools?.();
       } else if (event.key === 'Escape') {
         handlersRef.current.closeOverlays();
       } else if (

@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - **Bilingual i18n (`en` / `zh-CN`):** Type-safe translation core in `src/i18n/` with zero new dependencies, compile-time dictionary parity between locales, a persistent display-language switcher in Settings, and full string extraction across the UI. The `formatTimestamp` helper is now locale-hermetic: it always takes a concrete supported locale (defaulting to `en`) and an injectable clock, fixing the Chinese-Windows baseline test failure.
+- **Developer Utility Drawer (Offline-First):** Added a lazy-loaded, zero-network side drawer (`src/features/devtools/`, `src/utils/devtools/`) with Code Snippet Formatter, Prompt Token Estimator (heuristic estimate), and RFC 8259 JSON Validator (engine-independent 1-based line/column errors, 1 MB cap), accessible from the header toolbar or `⌘.` / `Ctrl+.`, localized in `en` and `zh-CN`, rendered with strict zero-XSS boundaries, and cleared immediately on vault lock.
 
 ---
 

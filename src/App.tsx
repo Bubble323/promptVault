@@ -37,12 +37,13 @@ import { buildPromptSearchIndex, describeVaultProblems, extractVariables, saniti
 const StatsDashboard = lazy(() => import('./components/StatsDashboard.tsx').then(m => ({ default: m.StatsDashboard })));
 const AiAssistantWidget = lazy(() => import('./components/AiAssistantWidget.tsx').then(m => ({ default: m.AiAssistantWidget })));
 const PinLock = lazy(() => import('./components/PinLock.tsx').then(m => ({ default: m.PinLock })));
+const DevUtilityDrawer = lazy(() => import('./features/devtools/DevUtilityDrawer.tsx'));
 
 /** Blank, not a spinner: PinLock covers the viewport, so anything else flashes. */
 const pinLockFallback = <div className="min-h-screen w-full bg-vault-bg" />;
 
 export default function App() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const syncMeta = useSyncMeta();
   const vault = useVault(syncMeta);
   const { data } = vault;
@@ -80,6 +81,7 @@ export default function App() {
   const [showFavorites, setShowFavorites] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(isMobileViewport);
+  const [devToolsOpen, setDevToolsOpen] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
   const contentAreaRef = useRef<HTMLDivElement>(null);
   const livePrompts = useMemo(() => data.prompts.filter(prompt => prompt.deletedAt === null), [data.prompts]);
@@ -180,6 +182,7 @@ export default function App() {
   const handleLockButtonClick = () => {
     if (vault.isEncrypted) {
       overlays.resetAll();
+      setDevToolsOpen(false);
       setSearchQuery('');
       setSelectedCategoryId(null);
       vault.lock();
@@ -189,6 +192,7 @@ export default function App() {
   };
 
   const toggleSidebar = useCallback(() => setSidebarCollapsed(prev => !prev), []);
+  const toggleDevTools = useCallback(() => setDevToolsOpen(prev => !prev), []);
   const openNewPrompt = useCallback(() => overlays.setNewPrompt(true), [overlays]);
   const openSettings = useCallback(() => overlays.setSettings(true), [overlays]);
 
@@ -198,6 +202,7 @@ export default function App() {
     newPrompt: openNewPrompt,
     closeOverlays: overlays.closeEscapable,
     toggleShortcuts: overlays.toggleShortcuts,
+    toggleDevTools,
   });
 
   if (vault.isLocked || securityAction) {
@@ -285,6 +290,8 @@ export default function App() {
           onLockClick={handleLockButtonClick}
           onNewPrompt={openNewPrompt}
           onOpenSettings={openSettings}
+          onOpenDevTools={toggleDevTools}
+          isDevToolsOpen={devToolsOpen}
           sync={sync}
         />
 
@@ -370,6 +377,16 @@ export default function App() {
           }}
           onOpenShortcuts={() => overlays.setShortcuts(true)}
       />
+
+      <Suspense fallback={null}>
+        {devToolsOpen && (
+          <DevUtilityDrawer
+            isOpen={devToolsOpen}
+            onClose={() => setDevToolsOpen(false)}
+            locale={locale}
+          />
+        )}
+      </Suspense>
 
       {vault.storageError && (
         <StorageErrorBanner reason={vault.storageError} onExport={vault.exportVault} />

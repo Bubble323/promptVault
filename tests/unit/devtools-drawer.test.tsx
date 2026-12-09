@@ -4,10 +4,14 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import DevUtilityDrawer from '../../src/features/devtools/DevUtilityDrawer.tsx';
+import { devtoolsShellLabels } from '../../src/features/devtools/labels.ts';
 import {
   devtoolsEn,
   devtoolsZhCN,
 } from '../../src/features/devtools/messages/index.ts';
+import { useKeyboardShortcuts } from '../../src/hooks/useKeyboardShortcuts.ts';
+import { I18nProvider, useI18n } from '../../src/i18n/index.tsx';
+import { SUPPORTED_LOCALES } from '../../src/i18n/locales.ts';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -329,5 +333,107 @@ describe('DevUtilityDrawer', () => {
     expect(container.textContent).toContain(devtoolsZhCN.title);
     expect(container.textContent).toContain(devtoolsZhCN.tokens.estimateBadge);
     expect(container.textContent).toContain(devtoolsZhCN.tokens.estimateDisclaimer);
+  });
+
+  it('reacts to I18nProvider locale switches between en and zh-CN and covers all supported shell labels', () => {
+    for (const loc of SUPPORTED_LOCALES) {
+      expect(devtoolsShellLabels[loc].openDrawer.trim().length).toBeGreaterThan(0);
+      expect(devtoolsShellLabels[loc].shortcutLabel.trim().length).toBeGreaterThan(0);
+    }
+
+    // Ensure clean starting locale in storage.
+    window.localStorage.clear();
+
+    function Harness() {
+      const { setLocale } = useI18n();
+      return (
+        <>
+          <button type="button" data-testid="switch-zh" onClick={() => setLocale('zh-CN')}>
+            zh
+          </button>
+          <button type="button" data-testid="switch-en" onClick={() => setLocale('en')}>
+            en
+          </button>
+          <DevUtilityDrawer isOpen={true} onClose={vi.fn()} initialTab="tokens" />
+        </>
+      );
+    }
+
+    act(() => {
+      root.render(
+        <I18nProvider>
+          <Harness />
+        </I18nProvider>,
+      );
+    });
+
+    expect(container.textContent).toContain(devtoolsEn.title);
+    expect(container.textContent).toContain(devtoolsEn.tokens.estimateBadge);
+
+    act(() => {
+      container.querySelector<HTMLButtonElement>('[data-testid="switch-zh"]')?.click();
+    });
+    expect(container.textContent).toContain(devtoolsZhCN.title);
+    expect(container.textContent).toContain(devtoolsZhCN.tokens.estimateBadge);
+
+    act(() => {
+      container.querySelector<HTMLButtonElement>('[data-testid="switch-en"]')?.click();
+    });
+    expect(container.textContent).toContain(devtoolsEn.title);
+  });
+
+  it('triggers toggleDevTools on Cmd/Ctrl+. only when enabled and focus is not inside editable fields', () => {
+    const toggleDevTools = vi.fn();
+
+    function ShortcutHarness({ enabled }: { enabled: boolean }) {
+      useKeyboardShortcuts(enabled, {
+        toggleSidebar: vi.fn(),
+        focusSearch: vi.fn(),
+        newPrompt: vi.fn(),
+        closeOverlays: vi.fn(),
+        toggleShortcuts: vi.fn(),
+        toggleDevTools,
+      });
+      return (
+        <div>
+          <input data-testid="plain-input" />
+          <textarea data-testid="plain-textarea" />
+          <div data-testid="editable-div" contentEditable="true" suppressContentEditableWarning />
+        </div>
+      );
+    }
+
+    act(() => {
+      root.render(<ShortcutHarness enabled={true} />);
+    });
+
+    // Global window shortcut triggers when outside editable targets.
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '.', ctrlKey: true, bubbles: true }));
+    });
+    expect(toggleDevTools).toHaveBeenCalledTimes(1);
+
+    // Ignored inside <input>, <textarea>, and contentEditable elements.
+    const input = container.querySelector<HTMLInputElement>('[data-testid="plain-input"]')!;
+    const textarea = container.querySelector<HTMLTextAreaElement>('[data-testid="plain-textarea"]')!;
+    const editable = container.querySelector<HTMLDivElement>('[data-testid="editable-div"]')!;
+    // jsdom does not always reflect contentEditable attribute into isContentEditable; define explicitly.
+    Object.defineProperty(editable, 'isContentEditable', { value: true, configurable: true });
+
+    act(() => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: '.', ctrlKey: true, bubbles: true }));
+      textarea.dispatchEvent(new KeyboardEvent('keydown', { key: '.', metaKey: true, bubbles: true }));
+      editable.dispatchEvent(new KeyboardEvent('keydown', { key: '.', ctrlKey: true, bubbles: true }));
+    });
+    expect(toggleDevTools).toHaveBeenCalledTimes(1);
+
+    // Ignored when vault is locked (enabled=false).
+    act(() => {
+      root.render(<ShortcutHarness enabled={false} />);
+    });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '.', ctrlKey: true, bubbles: true }));
+    });
+    expect(toggleDevTools).toHaveBeenCalledTimes(1);
   });
 });

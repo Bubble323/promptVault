@@ -6,15 +6,31 @@
  */
 
 import {
+  GEMINI_API_KEYS,
   GEMINI_MODEL,
   GEMINI_TIMEOUT_MS,
   MAX_OUTPUT_TOKENS,
   TEMPERATURE,
 } from '../config.ts';
 import { ProviderError } from '../errors.ts';
-import { fetchWithDeadline, readErrorBody } from './http.ts';
+import { redactSecrets, registerSecrets } from '../secrets.ts';
+import { fetchWithDeadline, readErrorBody, readJsonBody, readRetryAfterMs } from './http.ts';
+import type { AiProvider } from './types.ts';
 
 export const GEMINI = 'gemini';
+
+const slots = Object.freeze(GEMINI_API_KEYS.map((_key, index) => `${GEMINI}[${index}]`));
+export const geminiProvider: AiProvider = {
+  id: GEMINI,
+  slots,
+  model: GEMINI_MODEL,
+  isConfigured: () => GEMINI_API_KEYS.length > 0,
+  request(slot, promptText, schema) {
+    const apiKey = GEMINI_API_KEYS[slots.indexOf(slot)];
+    if (!apiKey) return Promise.reject(new ProviderError(GEMINI, 'provider slot is not configured'));
+    return requestGemini(promptText, schema, apiKey);
+  },
+};
 
 /** Only the fields we actually read from a `generateContent` response. */
 interface GeminiGenerateContentResponse {
@@ -47,6 +63,7 @@ export function isStructuredOutputEnabled(): boolean {
 }
 
 export async function requestGemini(promptText: string, responseSchema: unknown, apiKey: string): Promise<string> {
+  registerSecrets([apiKey]);
   if (structuredOutputSupported) {
     try {
       return await callGemini(promptText, responseSchema, apiKey);
@@ -54,7 +71,7 @@ export async function requestGemini(promptText: string, responseSchema: unknown,
       if (!isSchemaRejection(error)) throw error;
       structuredOutputSupported = false;
       console.warn(
-        `[ai-proxy] ${GEMINI_MODEL} rejected structured-output config; ` +
+        `[ai-proxy] gemini rejected structured-output config; ` +
           'falling back to plain generation for the rest of this process.'
       );
     }
@@ -99,17 +116,19 @@ async function callGemini(promptText: string, responseSchema: unknown, apiKey: s
   );
 
   if (!response.ok) {
-    throw new ProviderError(GEMINI, `HTTP ${response.status}: ${await readErrorBody(response)}`, response.status);
+    throw new ProviderError(GEMINI, `HTTP ${response.status}: ${await readErrorBody(response)}`, response.status, {
+      retryAfterMs: readRetryAfterMs(response),
+    });
   }
 
-  const data = (await response.json()) as GeminiGenerateContentResponse;
+  const data = await readJsonBody(GEMINI, response, GEMINI_TIMEOUT_MS) as GeminiGenerateContentResponse | null;
 
-  const blockReason = data.promptFeedback?.blockReason;
+  const blockReason = data?.promptFeedback?.blockReason;
   if (blockReason) {
     throw new ProviderError(GEMINI, `prompt blocked upstream (${blockReason})`);
   }
 
-  const candidate = data.candidates?.[0];
+  const candidate = data?.candidates?.[0];
 
   // A response truncated at the token budget yields half a JSON object. Treating
   // that as a provider failure lets the fallback answer, instead of handing
@@ -118,9 +137,9 @@ async function callGemini(promptText: string, responseSchema: unknown, apiKey: s
     throw new ProviderError(GEMINI, `response truncated at maxOutputTokens (${MAX_OUTPUT_TOKENS})`);
   }
 
-  const parts = candidate?.content?.parts ?? [];
-  const text = parts
-    .map((part) => part.text ?? '')
+  const parts = candidate?.content?.parts;
+  const text = (Array.isArray(parts) ? parts : [])
+    .map((part) => typeof part?.text === 'string' ? part.text : '')
     .join('')
     .trim();
 
@@ -129,5 +148,5 @@ async function callGemini(promptText: string, responseSchema: unknown, apiKey: s
     throw new ProviderError(GEMINI, `empty response (finishReason: ${reason})`);
   }
 
-  return text;
+  return redactSecrets(text);
 }

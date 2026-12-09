@@ -11,10 +11,10 @@ info:
     However, PromptVault also includes an **AI Librarian** feature that evaluates prompt clarity, spots missing details, suggests tags, and drafts upgraded prompt variations.
 
     To protect your privacy and security:
-    1. **Your computer never exposes private AI keys**: Third-party AI credentials (Google Gemini and Groq API keys) live exclusively on the backend server.
+    1. **Your computer never exposes private AI keys**: Gemini, Groq, OpenAI, and DeepSeek credentials live exclusively on the backend server and are redacted from errors and diagnostics.
     2. **Stateless Courier**: The backend server acts strictly as a secure courier. It receives a prompt, sends it to the AI engine, normalizes the response into clean data, and hands it back to your browser.
     3. **Zero Storage on Server**: The server never saves your prompts to a database, log file, or disk.
-    4. **Dual Provider Reliability**: The server maintains a pool of Google Gemini keys as its primary provider. If Google is overloaded, rate-limited, or experiencing downtime, the server automatically fails over to Groq without interrupting your work.
+    4. **Configurable Provider Reliability**: AI_PROVIDER_ORDER selects the provider chain (default gemini,groq,openai,deepseek). Unconfigured providers are skipped; all provider slots have independent cooldowns and in-flight protection.
     5. **Smart Response Caching**: Identical prompts evaluated within 30 minutes are served instantly from high-speed memory without making repeated external calls.
 
     ## Security & Authentication
@@ -37,7 +37,7 @@ servers:
 
 tags:
   - name: AI Suggestions
-    description: Prompt quality analysis, tag suggestions, and automatic rewriting powered by Gemini and Groq.
+    description: Prompt analysis and rewriting powered by Gemini, Groq, OpenAI-compatible endpoints, and DeepSeek.
   - name: System Health
     description: Operational health probes, memory cache statistics, and AI provider diagnostics.
 
@@ -174,7 +174,7 @@ paths:
               example:
                 error: "Too many requests. Please wait a moment before trying again."
         '502':
-          description: Upstream AI provider error. Both Gemini and Groq providers failed to return a valid response.
+          description: Every eligible provider failed, is cooling down, or returned invalid JSON.
           content:
             application/json:
               schema:
@@ -189,7 +189,7 @@ paths:
                   value:
                     error: "The AI provider did not return valid JSON."
         '503':
-          description: AI service is unconfigured. The server has no Gemini or Groq API keys present in its environment.
+          description: AI service is unconfigured. No provider listed in AI_PROVIDER_ORDER has a configured key.
           content:
             application/json:
               schema:
@@ -229,17 +229,31 @@ paths:
                 models:
                   gemini: "gemini-3.6-flash"
                   groq: "qwen/qwen3.8-27b"
+                  openai: "gpt-4o-mini"
+                  deepseek: "deepseek-chat"
                 geminiStructuredOutput: true
                 providers:
-                  gemini:
+                  gemini[0]:
                     configured: true
                     lastFailure: null
                   groq:
                     configured: true
                     lastFailure: null
+                  openai:
+                    configured: false
+                    lastFailure: null
+                  deepseek:
+                    configured: false
+                    lastFailure: null
 
 components:
   schemas:
+    ProviderId:
+      type: string
+      enum: [gemini, groq, openai, deepseek]
+      description: Wire-safe provider ID. Suggestion responses never include a key-slot index.
+      example: "gemini"
+
     SuggestRequest:
       type: object
       required:
@@ -344,9 +358,7 @@ components:
             - "parsing"
             - "web"
         provider:
-          type: string
-          description: Name of the AI provider and key slot that produced the result (e.g. 'gemini', 'gemini[0]', 'groq').
-          example: "gemini"
+          $ref: '#/components/schemas/ProviderId'
 
     ImproveResult:
       type: object
@@ -371,9 +383,7 @@ components:
             - "Added edge-case specifications (malformed URI components and array notation)"
             - "Requested concrete test verification code"
         provider:
-          type: string
-          description: Name of the AI provider that successfully generated the revision.
-          example: "gemini"
+          $ref: '#/components/schemas/ProviderId'
 
     SuggestResponse:
       oneOf:
@@ -408,18 +418,9 @@ components:
           $ref: '#/components/schemas/CacheStats'
         models:
           type: object
-          required:
-            - gemini
-            - groq
-          properties:
-            gemini:
-              type: string
-              example: "gemini-3.6-flash"
-              description: Active primary Google Gemini model identifier.
-            groq:
-              type: string
-              example: "qwen/qwen3.8-27b"
-              description: Active secondary Groq fallback model identifier.
+          additionalProperties:
+            type: string
+          description: Registry-generated map of wire-safe provider IDs to configured model names, including unconfigured providers.
         geminiStructuredOutput:
           type: boolean
           example: true
@@ -428,7 +429,7 @@ components:
           type: object
           additionalProperties:
             $ref: '#/components/schemas/ProviderStatus'
-          description: Per-provider and per-key-slot configuration and circuit-breaker status.
+          description: Registry-generated slot status (gemini[0], gemini[1], groq, openai, deepseek). An unconfigured provider appears under its wire-safe ID. Never includes keys or raw upstream errors.
 
     CacheStats:
       type: object
@@ -482,7 +483,7 @@ components:
                 - blocked
                 - unknown
               example: "rate_limited"
-              description: Standardized classification of the failure reason.
+              description: Closed failure classification. OpenAI insufficient_quota and DeepSeek HTTP 402 insufficient balance map to rate_limited.
             status:
               type: integer
               nullable: true

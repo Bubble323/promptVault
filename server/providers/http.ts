@@ -6,6 +6,7 @@
  */
 
 import { ProviderError } from '../errors.ts';
+import { redactSecrets } from '../secrets.ts';
 
 /**
  * Run an upstream `fetch` under a deadline.
@@ -32,10 +33,10 @@ export async function fetchWithDeadline(
     // some runtimes and manual aborts surface AbortError instead.
     const name = error instanceof Error ? error.name : '';
     if (name === 'TimeoutError' || name === 'AbortError') {
-      throw new ProviderError(provider, `timed out after ${timeoutMs}ms`, undefined, { cause: error });
+      throw new ProviderError(provider, `timed out after ${timeoutMs}ms`);
     }
     const message = error instanceof Error ? error.message : String(error);
-    throw new ProviderError(provider, `network error: ${message}`, undefined, { cause: error });
+    throw new ProviderError(provider, `network error: ${message}`);
   }
 }
 
@@ -46,8 +47,31 @@ export async function fetchWithDeadline(
 export async function readErrorBody(response: Response): Promise<string> {
   try {
     const text = await response.text();
-    return text.slice(0, 500).replace(/\s+/g, ' ').trim();
+    return redactSecrets(text).slice(0, 500).replace(/\s+/g, ' ').trim();
   } catch {
     return '<unreadable response body>';
+  }
+}
+
+/** Numeric seconds and HTTP-date Retry-After headers are both supported. */
+export function readRetryAfterMs(response: Response): number | undefined {
+  const value = response.headers.get('retry-after')?.trim();
+  if (!value) return undefined;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return seconds >= 0 ? seconds * 1_000 : undefined;
+  const deadline = Date.parse(value);
+  return Number.isFinite(deadline) ? Math.max(0, deadline - Date.now()) : undefined;
+}
+
+/** Do not expose JSON parser excerpts (or body-read errors) from an upstream. */
+export async function readJsonBody(provider: string, response: Response, timeoutMs: number): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch (error) {
+    const name = error instanceof Error ? error.name : '';
+    if (name === 'TimeoutError' || name === 'AbortError') {
+      throw new ProviderError(provider, `timed out after ${timeoutMs}ms`);
+    }
+    throw new ProviderError(provider, 'invalid JSON response');
   }
 }

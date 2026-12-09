@@ -7,6 +7,7 @@
 
 import { useState, useEffect, type FormEvent } from 'react';
 import { KeyRound, Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { useI18n } from '../i18n/index.tsx';
 import type { SecretMode } from '../utils/crypto.ts';
 
 export interface PinLockProps {
@@ -18,6 +19,7 @@ export interface PinLockProps {
 }
 
 export function PinLock({ mode, secretMode = 'pin', onSubmit, onRecover, onCancel }: PinLockProps) {
+  const { t } = useI18n();
   const isCreate = mode === 'create';
   const [selectedMode, setSelectedMode] = useState<SecretMode>(isCreate ? 'passphrase' : secretMode);
   const [secret, setSecret] = useState('');
@@ -29,7 +31,7 @@ export function PinLock({ mode, secretMode = 'pin', onSubmit, onRecover, onCance
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [cooldownRemaining, setCooldownRemaining] = useState(0);
 
-  const label = selectedMode === 'pin' ? 'PIN' : 'Passphrase';
+  const label = selectedMode === 'pin' ? t('lock.labelPin') : t('lock.labelPassphrase');
   const minLength = selectedMode === 'pin' ? (isCreate ? 6 : 4) : 15;
 
   useEffect(() => {
@@ -63,22 +65,26 @@ export function PinLock({ mode, secretMode = 'pin', onSubmit, onRecover, onCance
       setBusy(true);
       const ok = await onRecover(secret.trim());
       setBusy(false);
-      if (!ok) setError('That recovery key could not unlock this vault.');
+      if (!ok) setError(t('lock.recoveryKeyUnlockFailed'));
       return;
     }
 
     if (secret.length < minLength) {
-      setError(`${label} must be at least ${minLength} ${selectedMode === 'pin' ? 'digits' : 'characters'}.`);
+      setError(t('lock.minLengthError', {
+        label,
+        minLength,
+        unit: selectedMode === 'pin' ? t('lock.digits') : t('lock.characters'),
+      }));
       return;
     }
 
     if (selectedMode === 'pin' && !/^\d+$/.test(secret)) {
-      setError('PIN must contain only numbers.');
+      setError(t('lock.pinNumbersOnly'));
       return;
     }
 
     if (isCreate && secret !== confirmation) {
-      setError('The two entries do not match.');
+      setError(t('lock.entriesMismatch'));
       return;
     }
 
@@ -98,12 +104,12 @@ export function PinLock({ mode, secretMode = 'pin', onSubmit, onRecover, onCance
         if (nextFailures >= 3) {
           const penalty = nextFailures === 3 ? 2 : nextFailures === 4 ? 5 : nextFailures === 5 ? 10 : 30;
           setCooldownRemaining(penalty);
-          setError(`Incorrect ${label.toLowerCase()}. Too many failed attempts. Please wait ${penalty}s before trying again.`);
+          setError(t('lock.incorrectCooldown', { label: label.toLowerCase(), seconds: penalty }));
         } else {
-          setError(`Incorrect ${label.toLowerCase()}.`);
+          setError(t('lock.incorrect', { label: label.toLowerCase() }));
         }
       } else {
-        setError('We could not update the vault. Please try again.');
+        setError(t('lock.updateFailed'));
       }
     } else {
       setFailedAttempts(0);
@@ -112,14 +118,14 @@ export function PinLock({ mode, secretMode = 'pin', onSubmit, onRecover, onCance
   };
 
   const title = recoveryKey
-    ? 'Save your recovery key'
+    ? t('lock.saveRecoveryKey')
     : recovery
-      ? 'Recover vault'
+      ? t('lock.recoverVault')
       : mode === 'unlock'
-        ? 'Vault Locked'
+        ? t('lock.vaultLocked')
         : mode === 'remove'
-          ? 'Remove protection'
-          : 'Protect this vault';
+          ? t('lock.removeProtection')
+          : t('lock.protectVault');
 
   const Icon = error ? ShieldAlert : mode === 'unlock' ? Lock : isCreate ? ShieldCheck : KeyRound;
 
@@ -132,12 +138,12 @@ export function PinLock({ mode, secretMode = 'pin', onSubmit, onRecover, onCance
               <ShieldCheck size={28} />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">Save your recovery key</h1>
-              <p className="mt-2 text-sm text-vault-text-muted">It is shown only once. Anyone with this key can unlock this vault.</p>
+              <h1 className="text-2xl font-bold">{t('lock.saveRecoveryKey')}</h1>
+              <p className="mt-2 text-sm text-vault-text-muted">{t('lock.shownOnce')}</p>
             </div>
           </div>
           <code className="mt-6 block break-all rounded-xl border border-vault-border bg-vault-bg p-4 text-sm text-vault-accent">{recoveryKey}</code>
-          <button onClick={onCancel} className="btn-primary mt-6 w-full rounded-xl px-5 py-3 text-xs">I saved it securely</button>
+          <button onClick={onCancel} className="btn-primary mt-6 w-full rounded-xl px-5 py-3 text-xs">{t('lock.savedSecurely')}</button>
         </section>
       </div>
     );
@@ -154,10 +160,10 @@ export function PinLock({ mode, secretMode = 'pin', onSubmit, onRecover, onCance
             <h1 className="text-2xl font-bold">{title}</h1>
             <p className="mt-2 text-sm text-vault-text-muted">
               {recovery
-                ? 'Enter the recovery key shown when encryption was enabled.'
+                ? t('lock.enterRecoveryKey')
                 : isCreate
-                  ? 'Encrypt the vault on this device. Your secret is never stored.'
-                  : `Enter your ${label.toLowerCase()} to continue.`}
+                  ? t('lock.encryptOnDevice')
+                  : t('lock.enterToContinue', { label: label.toLowerCase() })}
             </p>
           </div>
         </div>
@@ -173,7 +179,7 @@ export function PinLock({ mode, secretMode = 'pin', onSubmit, onRecover, onCance
                   : 'border-vault-border text-vault-text-muted hover:border-vault-accent/40'
               }`}
             >
-              Passphrase (Recommended)
+              {t('lock.passphraseTab')}
             </button>
             <button
               type="button"
@@ -184,14 +190,14 @@ export function PinLock({ mode, secretMode = 'pin', onSubmit, onRecover, onCance
                   : 'border-vault-border text-vault-text-muted hover:border-vault-accent/40'
               }`}
             >
-              Numeric PIN (6+ Digits)
+              {t('lock.pinTab')}
             </button>
           </fieldset>
         )}
 
         <div className="mt-6 space-y-4">
           <label className="block text-xs font-mono uppercase tracking-widest text-vault-text-muted">
-            {recovery ? 'Recovery key' : label}
+            {recovery ? t('lock.recoveryKey') : label}
             <input
               autoFocus
               value={secret}
@@ -205,7 +211,7 @@ export function PinLock({ mode, secretMode = 'pin', onSubmit, onRecover, onCance
           </label>
           {isCreate && !recovery && (
             <label className="block text-xs font-mono uppercase tracking-widest text-vault-text-muted">
-              Confirm {label}
+              {t('lock.confirmLabel', { label })}
               <input
                 value={confirmation}
                 onChange={event => setConfirmation(event.target.value)}
@@ -224,15 +230,15 @@ export function PinLock({ mode, secretMode = 'pin', onSubmit, onRecover, onCance
         {isCreate && !recovery && (
           <p className="mt-4 text-xs leading-relaxed text-vault-text-muted">
             {selectedMode === 'passphrase'
-              ? 'Passphrases offer the strongest cryptographic defense against offline brute-force attacks. Save the recovery key shown next; it is the only way to recover a forgotten secret.'
-              : 'A PIN is convenient for quick access on trusted devices, but offers less entropy than a passphrase. Minimum 6 digits required. Save the recovery key shown next.'}
+              ? t('lock.passphraseHelp')
+              : t('lock.pinHelp')}
           </p>
         )}
 
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           {onCancel && (
             <button type="button" onClick={onCancel} className="rounded-xl border border-vault-border px-4 py-2 text-xs">
-              Cancel
+              {t('common.cancel')}
             </button>
           )}
           {mode === 'unlock' && onRecover && (
@@ -245,7 +251,7 @@ export function PinLock({ mode, secretMode = 'pin', onSubmit, onRecover, onCance
               }}
               className="rounded-xl border border-vault-border px-4 py-2 text-xs"
             >
-              {recovery ? 'Use secret' : 'Use recovery key'}
+              {recovery ? t('lock.useSecret') : t('lock.useRecoveryKey')}
             </button>
           )}
           <button
@@ -253,16 +259,16 @@ export function PinLock({ mode, secretMode = 'pin', onSubmit, onRecover, onCance
             className="btn-primary rounded-xl px-5 py-2 text-xs disabled:opacity-50"
           >
             {cooldownRemaining > 0
-              ? `Wait ${cooldownRemaining}s…`
+              ? t('lock.waitSeconds', { seconds: cooldownRemaining })
               : busy
-                ? 'Working…'
+                ? t('lock.working')
                 : recovery
-                  ? 'Recover'
+                  ? t('lock.recover')
                   : mode === 'unlock'
-                    ? 'Unlock'
+                    ? t('lock.unlock')
                     : mode === 'remove'
-                      ? 'Remove protection'
-                      : 'Encrypt vault'}
+                      ? t('lock.removeProtection')
+                      : t('lock.encryptVault')}
           </button>
         </div>
       </form>

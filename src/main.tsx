@@ -8,6 +8,7 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ErrorBoundary} from './components/ErrorBoundary.tsx';
+import {I18nProvider} from './i18n/index.tsx';
 import App from './App.tsx';
 import './index.css';
 
@@ -22,7 +23,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <App />
+      <I18nProvider>
+        <App />
+      </I18nProvider>
     </ErrorBoundary>
   </StrictMode>,
 );

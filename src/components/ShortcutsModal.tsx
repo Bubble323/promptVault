@@ -7,18 +7,21 @@
 
 import { Command } from 'lucide-react';
 
+import { useI18n } from '../i18n/index.tsx';
+import type { MessageKey } from '../i18n/translate.ts';
 import { Modal } from './Modal.tsx';
 
-const SHORTCUTS: { label: string; keys: string[]; uppercase?: boolean }[] = [
-  { label: 'Spotlight Search', keys: ['⌘', 'K'] },
-  { label: 'New Entry', keys: ['⌘', 'N'] },
-  { label: 'Close Interface', keys: ['Esc'], uppercase: true },
-  { label: 'Toggle Manual', keys: ['?'] },
+const SHORTCUTS: { label: MessageKey; keys: string[]; uppercase?: boolean }[] = [
+  { label: 'shortcuts.spotlight', keys: ['⌘', 'K'] },
+  { label: 'shortcuts.newEntry', keys: ['⌘', 'N'] },
+  { label: 'shortcuts.closeInterface', keys: ['Esc'], uppercase: true },
+  { label: 'shortcuts.toggleManual', keys: ['?'] },
 ];
 
 export function ShortcutsModal({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
   return (
-    <Modal isOpen={true} onClose={onClose} title="Protocol Shortcuts">
+    <Modal isOpen={true} onClose={onClose} title={t('shortcuts.title')}>
       <div className="space-y-6">
         <div className="grid grid-cols-1 gap-3">
           {SHORTCUTS.map(({ label, keys, uppercase }) => (
@@ -26,7 +29,7 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
               key={label}
               className="flex items-center justify-between p-4 bg-vault-bg border border-vault-border rounded-xl"
             >
-              <span className="text-xs font-mono uppercase tracking-widest text-vault-text-muted">{label}</span>
+              <span className="text-xs font-mono uppercase tracking-widest text-vault-text-muted">{t(label)}</span>
               <div className="flex gap-1">
                 {keys.map((key) => (
                   <kbd
@@ -42,7 +45,7 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
         </div>
         <div className="flex items-center gap-3 p-4 bg-vault-accent/10 border border-vault-accent/20 rounded-xl">
           <Command size={18} className="text-vault-accent" />
-          <p className="text-[10px] font-mono text-vault-text-muted uppercase leading-relaxed">System-wide hotkeys active while vault is decrypted.</p>
+          <p className="text-[10px] font-mono text-vault-text-muted uppercase leading-relaxed">{t('shortcuts.hotkeysActive')}</p>
         </div>
       </div>
     </Modal>

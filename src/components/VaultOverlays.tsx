@@ -19,6 +19,7 @@
 
 import { ChangeEvent, Suspense, lazy } from 'react';
 
+import { useI18n } from '../i18n/index.tsx';
 import type { CloudSyncController } from '../hooks/useCloudSync.ts';
 import type { Overlays } from '../hooks/useOverlays.ts';
 import type { VaultController } from '../hooks/useVault.ts';
@@ -75,6 +76,7 @@ export function VaultOverlays({
   onRemoveLock,
   onOpenShortcuts,
 }: VaultOverlaysProps) {
+  const { t } = useI18n();
   const { categories, prompts } = vault.data;
   const liveCategories = categories.filter(category => category.deletedAt === null);
   const livePrompts = prompts.filter(prompt => prompt.deletedAt === null);
@@ -83,7 +85,7 @@ export function VaultOverlays({
     <>
       {overlays.newPrompt && (
         <Suspense fallback={modalFallback}>
-          <Modal isOpen={true} onClose={() => overlays.setNewPrompt(false)} title="New Librarian Entry">
+          <Modal isOpen={true} onClose={() => overlays.setNewPrompt(false)} title={t('prompt.newLibrarianEntry')}>
             <PromptForm
               categories={liveCategories}
               onSubmit={(promptData) => {
@@ -104,7 +106,7 @@ export function VaultOverlays({
 
       {overlays.editing && (
         <Suspense fallback={modalFallback}>
-          <Modal isOpen={true} onClose={() => overlays.setEditing(null)} title="Modify Entry">
+          <Modal isOpen={true} onClose={() => overlays.setEditing(null)} title={t('prompt.modifyEntry')}>
             <PromptForm
               initialData={overlays.editing}
               categories={liveCategories}
@@ -142,7 +144,7 @@ export function VaultOverlays({
 
       {overlays.variables && (
         <Suspense fallback={modalFallback}>
-          <Modal isOpen={true} onClose={() => overlays.setVariables(null)} title="Dynamic Injection">
+          <Modal isOpen={true} onClose={() => overlays.setVariables(null)} title={t('prompt.dynamicInjection')}>
             <VariableForm
               prompt={overlays.variables.prompt}
               variables={overlays.variables.vars}

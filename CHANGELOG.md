@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Bilingual i18n (`en` / `zh-CN`):** Type-safe translation core in `src/i18n/` with zero new dependencies, compile-time dictionary parity between locales, a persistent display-language switcher in Settings, and full string extraction across the UI. The `formatTimestamp` helper is now locale-hermetic: it always takes a concrete supported locale (defaulting to `en`) and an injectable clock, fixing the Chinese-Windows baseline test failure.
+
+---
+
 ## [2.2.1] - 2026-10-22
 
 ### Security

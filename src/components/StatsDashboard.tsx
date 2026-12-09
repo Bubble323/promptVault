@@ -8,6 +8,7 @@
 import { Prompt, Category } from '../types.ts';
 import { TrendingUp, Star, Layout, Bookmark, Trophy, Award, Medal } from 'lucide-react';
 import { motion } from 'motion/react';
+import { useI18n } from '../i18n/index.tsx';
 
 interface StatsDashboardProps {
   prompts: Prompt[];
@@ -15,6 +16,7 @@ interface StatsDashboardProps {
 }
 
 export function StatsDashboard({ prompts, categories }: StatsDashboardProps) {
+  const { t } = useI18n();
   const totalPrompts = prompts.length;
   const totalCategories = categories.length;
   const totalFavorites = prompts.filter(p => p.isFavorite).length;
@@ -31,10 +33,10 @@ export function StatsDashboard({ prompts, categories }: StatsDashboardProps) {
   }).length;
 
   const stats = [
-    { label: 'Total Prompts', value: totalPrompts, icon: Bookmark, color: 'text-vault-accent', bg: 'bg-vault-accent/10', border: 'border-vault-accent/20' },
-    { label: 'Categories', value: totalCategories, icon: Layout, color: 'text-vault-accent-blue', bg: 'bg-vault-accent-blue/10', border: 'border-vault-accent-blue/20' },
-    { label: 'Favorites', value: totalFavorites, icon: Star, color: 'text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/20' },
-    { label: 'This Week', value: addedThisWeek, icon: TrendingUp, color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
+    { label: t('stats.totalPrompts'), value: totalPrompts, icon: Bookmark, color: 'text-vault-accent', bg: 'bg-vault-accent/10', border: 'border-vault-accent/20' },
+    { label: t('stats.categories'), value: totalCategories, icon: Layout, color: 'text-vault-accent-blue', bg: 'bg-vault-accent-blue/10', border: 'border-vault-accent-blue/20' },
+    { label: t('stats.favorites'), value: totalFavorites, icon: Star, color: 'text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/20' },
+    { label: t('stats.thisWeek'), value: addedThisWeek, icon: TrendingUp, color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
   ];
 
   const rankIcons = [Trophy, Award, Medal];
@@ -72,7 +74,7 @@ export function StatsDashboard({ prompts, categories }: StatsDashboardProps) {
         >
           <div className="flex items-center gap-2 text-vault-accent font-mono uppercase tracking-[0.1em] text-xs font-bold">
             <TrendingUp size={14} />
-            <span>Most Active Prompts</span>
+            <span>{t('stats.mostActive')}</span>
           </div>
           <div className="space-y-2">
             {topPrompts.length > 0 ? (
@@ -93,7 +95,7 @@ export function StatsDashboard({ prompts, categories }: StatsDashboardProps) {
                 );
               })
             ) : (
-              <p className="text-xs text-vault-text-muted italic p-4 text-center">No usage data logged yet.</p>
+              <p className="text-xs text-vault-text-muted italic p-4 text-center">{t('stats.noUsageData')}</p>
             )}
           </div>
         </motion.div>
@@ -128,7 +130,7 @@ export function StatsDashboard({ prompts, categories }: StatsDashboardProps) {
           </div>
           <div className="space-y-1">
             <p className="text-[10px] font-mono text-vault-text-muted uppercase tracking-[0.1em] leading-relaxed">
-              Total Clipboard<br/>Extractions
+              {t('stats.totalClipboard')}<br/>{t('stats.extractions')}
             </p>
           </div>
         </motion.div>

@@ -13,6 +13,7 @@
 
 import { AlertCircle } from 'lucide-react';
 
+import { useI18n } from '../i18n/index.tsx';
 import { VaultData } from '../types.ts';
 import { Modal } from './Modal.tsx';
 
@@ -31,8 +32,9 @@ export function CategoryCreateDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const { t } = useI18n();
   return (
-    <Modal isOpen={true} onClose={onCancel} title="New Category">
+    <Modal isOpen={true} onClose={onCancel} title={t('dialogs.newCategory')}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -45,27 +47,27 @@ export function CategoryCreateDialog({
             htmlFor="new-category-name"
             className="block text-[10px] font-mono uppercase tracking-widest text-vault-text-muted mb-2"
           >
-            Category name
+            {t('dialogs.categoryName')}
           </label>
           <input
             id="new-category-name"
             autoFocus
             value={name}
             onChange={(event) => onNameChange(event.target.value)}
-            placeholder="e.g. Research"
+            placeholder={t('dialogs.categoryNamePlaceholder')}
             className="w-full bg-vault-bg border border-vault-border rounded-xl px-4 py-2.5 focus:border-vault-accent/50 focus:shadow-[0_0_0_3px_rgba(245,158,11,0.08)] outline-none transition-all font-mono text-sm"
           />
         </div>
         <div className="flex justify-end gap-3">
           <button type="button" onClick={onCancel} className={cancelButtonClass}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
             disabled={!name.trim()}
             className="btn-primary !text-[11px] disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Create
+            {t('common.create')}
           </button>
         </div>
       </form>
@@ -85,25 +87,26 @@ export function CategoryDeleteDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const { t } = useI18n();
   return (
-    <Modal isOpen={true} onClose={onCancel} title="Delete Category">
+    <Modal isOpen={true} onClose={onCancel} title={t('dialogs.deleteCategory')}>
       <div className="space-y-5">
         <p className="text-sm text-vault-text-muted leading-relaxed">
-          Delete{' '}
-          <span className="text-vault-text font-bold">{categoryName ?? 'this category'}</span>
-          ? This also deletes the{' '}
-          <span className="text-vault-text font-mono font-bold">{promptCount}</span>{' '}
-          {promptCount === 1 ? 'prompt' : 'prompts'} inside it. This cannot be undone.
+          {t('dialogs.deleteCategoryConfirm', {
+            category: categoryName ?? t('dialogs.thisCategory'),
+            count: promptCount,
+            unit: promptCount === 1 ? t('vault.prompt') : t('vault.prompts'),
+          })}
         </p>
         <div className="flex justify-end gap-3">
           <button onClick={onCancel} className={cancelButtonClass}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             onClick={onConfirm}
             className="px-4 py-2 bg-red-500/15 border border-red-500/30 text-red-400 hover:bg-red-500/25 rounded-xl transition-all text-[10px] font-mono font-bold tracking-widest uppercase"
           >
-            Delete
+            {t('common.delete')}
           </button>
         </div>
       </div>
@@ -121,26 +124,27 @@ export function ImportConfirmDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const { t } = useI18n();
   return (
-    <Modal isOpen={true} onClose={onCancel} title="Import Backup">
+    <Modal isOpen={true} onClose={onCancel} title={t('dialogs.importBackup')}>
       <div className="space-y-5">
         <p className="text-sm text-vault-text-muted leading-relaxed">
-          This file contains{' '}
-          <span className="text-vault-text font-mono font-bold">{incoming.prompts.length}</span>{' '}
-          {incoming.prompts.length === 1 ? 'prompt' : 'prompts'} and{' '}
-          <span className="text-vault-text font-mono font-bold">{incoming.categories.length}</span>{' '}
-          {incoming.categories.length === 1 ? 'category' : 'categories'}.
+          {t('dialogs.importContains', {
+            promptCount: incoming.prompts.length,
+            promptUnit: incoming.prompts.length === 1 ? t('vault.prompt') : t('vault.prompts'),
+            categoryCount: incoming.categories.length,
+            categoryUnit: incoming.categories.length === 1 ? t('common.category') : t('vault.categories'),
+          })}
         </p>
         <p className="text-xs text-vault-text-muted leading-relaxed">
-          Importing merges it into your vault. Entries whose ID already exists are skipped, so nothing
-          you already have is overwritten or duplicated.
+          {t('dialogs.importMerges')}
         </p>
         <div className="flex justify-end gap-3">
           <button onClick={onCancel} className={cancelButtonClass}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button onClick={onConfirm} className="btn-primary !text-[11px]">
-            Import
+            {t('common.import')}
           </button>
         </div>
       </div>
@@ -159,11 +163,12 @@ export function ImportErrorDialog({
   problems: string[];
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   return (
-    <Modal isOpen={true} onClose={onClose} title="Import Failed">
+    <Modal isOpen={true} onClose={onClose} title={t('dialogs.importFailed')}>
       <div className="space-y-5">
         <p className="text-sm text-vault-text-muted leading-relaxed">
-          That file could not be imported:
+          {t('dialogs.importFailedMessage')}
         </p>
         <ul className="space-y-2">
           {problems.map((problem) => (
@@ -178,7 +183,7 @@ export function ImportErrorDialog({
         </ul>
         <div className="flex justify-end">
           <button onClick={onClose} className="btn-primary !text-[11px]">
-            Close
+            {t('common.close')}
           </button>
         </div>
       </div>

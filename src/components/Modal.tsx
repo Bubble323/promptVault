@@ -8,6 +8,7 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
+import { useI18n } from '../i18n/index.tsx';
 
 interface ModalProps {
   isOpen: boolean;
@@ -25,6 +26,7 @@ function emitStackChange() {
 }
 
 export function Modal({ isOpen, onClose, title, children, footer }: ModalProps) {
+  const { t } = useI18n();
   const dialogRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
@@ -105,7 +107,7 @@ export function Modal({ isOpen, onClose, title, children, footer }: ModalProps) 
               <button
                 onClick={onClose}
                 className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-vault-border/50 text-vault-text-muted hover:text-vault-text transition-all"
-                aria-label="Close"
+                aria-label={t('common.close')}
               >
                 <X size={16} />
               </button>

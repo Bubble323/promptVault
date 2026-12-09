@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import { Prompt } from '../types.ts';
 import { Clipboard, Info } from 'lucide-react';
+import { useI18n } from '../i18n/index.tsx';
 
 interface VariableFormProps {
   prompt: Prompt;
@@ -17,6 +18,7 @@ interface VariableFormProps {
 }
 
 export function VariableForm({ prompt, variables, onCopy, onCancel }: VariableFormProps) {
+  const { t } = useI18n();
   const [values, setValues] = useState<Record<string, string>>(
     variables.reduce((acc, v) => ({ ...acc, [v]: '' }), {})
   );
@@ -36,7 +38,7 @@ export function VariableForm({ prompt, variables, onCopy, onCancel }: VariableFo
       <div className="flex items-start gap-3 p-4 bg-vault-accent/8 border border-vault-accent/15 rounded-xl">
         <Info size={18} className="text-vault-accent shrink-0" />
         <p className="text-xs text-vault-text-muted leading-relaxed">
-          This prompt contains <span className="text-vault-accent font-bold">{variables.length} variables</span>. Fill them in below to personalize the text before copying.
+          {t('prompt.variablesMessage', { count: variables.length })}
         </p>
       </div>
 
@@ -51,7 +53,7 @@ export function VariableForm({ prompt, variables, onCopy, onCancel }: VariableFo
               type="text"
               value={values[v]}
               onChange={(e) => setValues(prev => ({ ...prev, [v]: e.target.value }))}
-              placeholder={`Enter ${v}...`}
+              placeholder={t('prompt.enterVariable', { name: v })}
               className="w-full bg-vault-bg/60 border border-vault-border rounded-xl px-4 py-3 focus:border-vault-accent/50 focus:shadow-[0_0_0_3px_rgba(245,158,11,0.08)] outline-none transition-all placeholder:text-vault-text-muted/30 text-sm"
             />
           </div>
@@ -63,14 +65,14 @@ export function VariableForm({ prompt, variables, onCopy, onCancel }: VariableFo
           onClick={onCancel}
           className="flex-1 px-6 py-3 border border-vault-border hover:bg-vault-border rounded-xl font-bold uppercase tracking-widest text-xs transition-all"
         >
-          Skip
+          {t('common.skip')}
         </button>
         <button
           onClick={handleCopy}
           className="flex-1 flex items-center justify-center gap-2 px-6 py-3 btn-primary !rounded-xl"
         >
           <Clipboard size={14} />
-          Inject & Copy
+          {t('prompt.injectCopy')}
         </button>
       </div>
     </div>

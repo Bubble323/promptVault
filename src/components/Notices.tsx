@@ -13,6 +13,7 @@
 
 import { AlertCircle } from 'lucide-react';
 
+import { useI18n } from '../i18n/index.tsx';
 import type { StorageFailure } from '../utils/storage.ts';
 
 /**
@@ -26,6 +27,7 @@ export function StorageErrorBanner({
   reason: StorageFailure;
   onExport: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div
       role="alert"
@@ -35,18 +37,18 @@ export function StorageErrorBanner({
       <AlertCircle size={16} className="text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="text-xs font-mono font-bold uppercase tracking-widest text-red-300">
-          Changes are not being saved
+          {t('notices.changesNotSaved')}
         </p>
         <p className="mt-1.5 text-xs text-red-200/80 leading-relaxed">
           {reason === 'quota'
-            ? 'This browser is out of storage for this site. Export a backup now, then delete some prompts to free space.'
-            : 'This browser is blocking local storage, so nothing can be saved. Private browsing or a site permission is the usual cause. Export a backup to keep your work.'}
+            ? t('notices.quotaError')
+            : t('notices.blockedError')}
         </p>
         <button
           onClick={onExport}
           className="mt-3 px-3 py-1.5 border border-red-400/40 text-red-200 hover:bg-red-500/15 rounded-lg transition-colors text-[10px] font-mono font-bold tracking-widest uppercase"
         >
-          Export backup
+          {t('notices.exportBackup')}
         </button>
       </div>
     </div>
@@ -66,6 +68,7 @@ export function CopyErrorToast({
   message: string;
   onDismiss: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div
       role="status"
@@ -76,7 +79,7 @@ export function CopyErrorToast({
       <p className="flex-1 text-xs text-vault-text-muted leading-relaxed">{message}</p>
       <button
         onClick={onDismiss}
-        aria-label="Dismiss"
+        aria-label={t('notices.dismiss')}
         className="text-vault-text-muted hover:text-vault-text transition-colors text-sm leading-none"
       >
         ×

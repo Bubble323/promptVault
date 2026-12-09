@@ -8,6 +8,7 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Sparkles, Send, X, AlertTriangle, Check, Shield, Zap, Wand2 } from 'lucide-react';
+import { useI18n } from '../i18n/index.tsx';
 import { Category } from '../types.ts';
 import { useIsMobile } from '../hooks/useMediaQuery.ts';
 
@@ -38,6 +39,7 @@ interface AiAssistantWidgetProps {
 }
 
 export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = false }: AiAssistantWidgetProps) {
+  const { t } = useI18n();
   const isMobile = useIsMobile();
   const [isOpen, setIsOpen] = useState(false);
   const [promptInput, setPromptInput] = useState('');
@@ -108,7 +110,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
     promptToEvaluate = promptToEvaluate.trim();
 
     if (!promptToEvaluate) {
-      setError('Please enter a prompt to evaluate.');
+      setError(t('librarian.evaluateRequired'));
       return;
     }
 
@@ -130,7 +132,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
 
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data?.error || 'Failed to evaluate prompt.');
+        throw new Error(data?.error || t('librarian.failedEvaluate'));
       }
 
       const result: EvaluationResult = {
@@ -148,11 +150,11 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
 
       setEvaluation(result);
       setSuggestedTitle(result.title || '');
-      setSuggestedCategory(result.category || (availableCategoryNames[0] || 'General'));
+      setSuggestedCategory(result.category || (availableCategoryNames[0] || t('common.general')));
       setTagsInput((result.tags || []).join(', '));
       setEditingSuggestions(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to evaluate prompt.');
+      setError(err instanceof Error ? err.message : t('librarian.failedEvaluate'));
     } finally {
       setIsLoading(false);
     }
@@ -161,7 +163,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
   // Step 2: Improve - generate improved prompt (only on button click)
   const handleImprove = async () => {
     if (!promptInput.trim()) {
-      setError('Please enter a prompt to improve.');
+      setError(t('librarian.improveRequired'));
       return;
     }
 
@@ -181,7 +183,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
 
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data?.error || 'Failed to improve prompt.');
+        throw new Error(data?.error || t('librarian.failedImprove'));
       }
 
       setImproveResult({
@@ -190,7 +192,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
         provider: typeof data?.provider === 'string' ? data.provider : '',
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to improve prompt.');
+      setError(err instanceof Error ? err.message : t('librarian.failedImprove'));
     } finally {
       setIsImproving(false);
     }
@@ -210,7 +212,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
 
     const categoryId = resolveCategoryId(suggestedCategory);
     if (!categoryId) {
-      setError('No categories available. Create a category first.');
+      setError(t('librarian.noCategories'));
       return;
     }
 
@@ -223,7 +225,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
     });
 
     if (!createdId) {
-      setError('Unable to create prompt.');
+      setError(t('librarian.unableToCreate'));
       return;
     }
 
@@ -257,14 +259,14 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot" />
-                  <p className="text-[10px] font-mono uppercase tracking-[0.1em] text-vault-text-muted font-semibold">AI Librarian</p>
+                  <p className="text-[10px] font-mono uppercase tracking-[0.1em] text-vault-text-muted font-semibold">{t('librarian.aiLibrarian')}</p>
                 </div>
-                <h3 className="text-base font-bold tracking-tight text-emerald-400">Prompt Assistant</h3>
+                <h3 className="text-base font-bold tracking-tight text-emerald-400">{t('librarian.promptAssistant')}</h3>
               </div>
               <button
                 onClick={() => setIsOpen(false)}
                 className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-vault-border/50 text-vault-text-muted hover:text-vault-text transition-all"
-                aria-label="Close assistant"
+                aria-label={t('librarian.closeAssistant')}
               >
                 <X size={14} />
               </button>
@@ -274,12 +276,12 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {/* Prompt Input */}
               <div className="space-y-2">
-                <label className="text-[10px] font-mono text-vault-text-muted uppercase tracking-widest">Prompt to Analyze</label>
+                <label className="text-[10px] font-mono text-vault-text-muted uppercase tracking-widest">{t('librarian.promptToAnalyze')}</label>
                 <textarea
                   rows={4}
                   value={promptInput}
                   onChange={(e) => setPromptInput(e.target.value)}
-                  placeholder="Paste your prompt here..."
+                  placeholder={t('librarian.pastePrompt')}
                   className="w-full bg-vault-bg/60 border border-vault-border rounded-xl px-3 py-2.5 text-sm font-mono focus:border-emerald-500/50 focus:shadow-[0_0_0_3px_rgba(16,185,129,0.08)] outline-none resize-none transition-all"
                 />
               </div>
@@ -288,7 +290,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
               {isLoading && (
                 <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/10">
                   <div className="w-4 h-4 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" />
-                  <span className="text-xs font-mono text-vault-text-muted uppercase tracking-[0.1em]">Evaluating prompt quality...</span>
+                  <span className="text-xs font-mono text-vault-text-muted uppercase tracking-[0.1em]">{t('librarian.evaluating')}</span>
                 </div>
               )}
 
@@ -302,12 +304,12 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
                   {/* Quality Score + Label */}
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted">Quality Score</p>
+                      <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted">{t('librarian.qualityScore')}</p>
                       <p className={`text-2xl font-bold ${scoreConfig?.color}`}>
-                        {evaluation.qualityScore.toFixed(1)} <span className="text-sm opacity-60">/ 10</span>
+                        {evaluation.qualityScore.toFixed(1)} <span className="text-sm opacity-60">{t('librarian.outOf10')}</span>
                       </p>
                       {providerLabel && (
-                        <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted mt-0.5">Provider: {providerLabel}</p>
+                        <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted mt-0.5">{t('librarian.providerLabel', { provider: providerLabel })}</p>
                       )}
                     </div>
                     <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider ${scoreConfig?.color} ${scoreConfig?.bg} ${scoreConfig?.border} border`}>
@@ -321,7 +323,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
                   {/* Weak Spots */}
                   {evaluation.weakSpots.length > 0 && (
                     <div>
-                      <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted mb-2">Weak Spots</p>
+                      <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted mb-2">{t('librarian.weakSpots')}</p>
                       <ul className="space-y-1.5 text-xs text-vault-text-muted">
                         {evaluation.weakSpots.map((item, index) => (
                           <li key={index} className="flex items-start gap-2">
@@ -336,7 +338,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
                   {/* Improvements (suggestions from analyze) */}
                   {evaluation.improvements.length > 0 && (
                     <div>
-                      <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted mb-2">Improvements</p>
+                      <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted mb-2">{t('librarian.improvements')}</p>
                       <ul className="space-y-1.5 text-xs text-vault-text-muted">
                         {evaluation.improvements.map((item, index) => (
                           <li key={index} className="flex items-start gap-2">
@@ -355,7 +357,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
                       : 'text-amber-400 bg-amber-500/10 border border-amber-500/20'
                       }`}>
                       <span className={`w-1.5 h-1.5 rounded-full ${evaluation.confidence === 'HIGH' ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-                      Confidence: {evaluation.confidence}
+                      {t('librarian.confidence', { level: evaluation.confidence })}
                     </div>
                     {evaluation.confidenceNote && (
                       <span className="text-[10px] text-vault-text-muted font-mono">{evaluation.confidenceNote}</span>
@@ -366,7 +368,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
                   {isImproving && (
                     <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/10">
                       <div className="w-4 h-4 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" />
-                      <span className="text-xs font-mono text-vault-text-muted uppercase tracking-[0.1em]">Generating improved prompt...</span>
+                      <span className="text-xs font-mono text-vault-text-muted uppercase tracking-[0.1em]">{t('librarian.generating')}</span>
                     </div>
                   )}
 
@@ -379,7 +381,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
                       {/* Improvements Made */}
                       {improveResult.improvementsMade.length > 0 && (
                         <div>
-                          <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted mb-2">Improvements Made</p>
+                          <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted mb-2">{t('librarian.improvementsMade')}</p>
                           <ul className="space-y-1.5 text-xs text-vault-text-muted">
                             {improveResult.improvementsMade.map((item, index) => (
                               <li key={index} className="flex items-start gap-2">
@@ -394,9 +396,9 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
                       {/* Improved Prompt */}
                       {improveResult.improvedPrompt && (
                         <div className="space-y-2">
-                          <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted">Improved Prompt</p>
+                          <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted">{t('librarian.improvedPrompt')}</p>
                           {improveResult.provider && (
-                            <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted">Provider: {formatProvider(improveResult.provider)}</p>
+                            <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted">{t('librarian.providerLabel', { provider: formatProvider(improveResult.provider) })}</p>
                           )}
                           <div className="bg-vault-bg border border-vault-border rounded-lg p-3 text-xs text-vault-text-muted whitespace-pre-wrap max-h-40 overflow-y-auto custom-scrollbar">
                             {improveResult.improvedPrompt}
@@ -407,7 +409,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
                             className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-widest text-vault-accent hover:text-vault-text transition-colors disabled:opacity-50"
                           >
                             <Zap size={12} />
-                            Use improved prompt & re-analyze
+                            {t('librarian.useImproved')}
                           </button>
                         </div>
                       )}
@@ -416,12 +418,12 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
 
                   {/* Suggestions (Title / Category / Tags) */}
                   <div className="space-y-2 pt-2 border-t border-vault-border/50">
-                    <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted">Suggestions</p>
+                    <p className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted">{t('librarian.suggestions')}</p>
 
                     {editingSuggestions ? (
                       <div className="space-y-3">
                         <div className="space-y-1">
-                          <label className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted">Title</label>
+                          <label className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted">{t('common.title')}</label>
                           <input
                             value={suggestedTitle}
                             onChange={(e) => setSuggestedTitle(e.target.value)}
@@ -429,7 +431,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted">Category</label>
+                          <label className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted">{t('common.category')}</label>
                           <input
                             list="ai-category-options"
                             value={suggestedCategory}
@@ -443,24 +445,24 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
                           </datalist>
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted">Tags</label>
+                          <label className="text-[10px] font-mono uppercase tracking-widest text-vault-text-muted">{t('common.tags')}</label>
                           <input
                             value={tagsInput}
                             onChange={(e) => setTagsInput(e.target.value)}
-                            placeholder="tag1, tag2"
+                            placeholder={t('librarian.tagsPlaceholder')}
                             className="w-full bg-vault-bg/60 border border-vault-border rounded-xl px-3 py-2 text-sm focus:border-emerald-500/50 outline-none transition-all"
                           />
                         </div>
                       </div>
                     ) : (
                       <div className="grid grid-cols-[72px_1fr] gap-x-3 gap-y-2.5 text-sm items-start">
-                        <span className="text-vault-text-muted text-xs pt-0.5 shrink-0">Title</span>
-                        <span className="text-vault-text font-medium leading-snug">{suggestedTitle || 'Untitled'}</span>
+                        <span className="text-vault-text-muted text-xs pt-0.5 shrink-0">{t('common.title')}</span>
+                        <span className="text-vault-text font-medium leading-snug">{suggestedTitle || t('common.untitled')}</span>
 
-                        <span className="text-vault-text-muted text-xs pt-0.5 shrink-0">Category</span>
-                        <span className="text-vault-text">{suggestedCategory || 'General'}</span>
+                        <span className="text-vault-text-muted text-xs pt-0.5 shrink-0">{t('common.category')}</span>
+                        <span className="text-vault-text">{suggestedCategory || t('common.general')}</span>
 
-                        <span className="text-vault-text-muted text-xs pt-1 shrink-0">Tags</span>
+                        <span className="text-vault-text-muted text-xs pt-1 shrink-0">{t('common.tags')}</span>
                         <div className="flex flex-wrap gap-1.5">
                           {parseTags(tagsInput).length > 0
                             ? parseTags(tagsInput).map((tag) => (
@@ -471,7 +473,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
                                 #{tag}
                               </span>
                             ))
-                            : <span className="text-vault-text-muted text-xs">None</span>
+                            : <span className="text-vault-text-muted text-xs">{t('common.none')}</span>
                           }
                         </div>
                       </div>
@@ -497,7 +499,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
                     disabled={isLoading}
                     className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider disabled:opacity-50 transition-all hover:opacity-90 active:scale-[0.97] badge badge-emerald border border-emerald-500/20"
                   >
-                    <Send size={14} /> Analyze
+                    <Send size={14} /> {t('librarian.analyze')}
                   </button>
                   <button
                     onClick={() => {
@@ -506,7 +508,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
                     }}
                     className="flex items-center justify-center gap-2 px-3 py-2.5 border border-vault-border text-vault-text-muted rounded-xl text-xs font-bold uppercase tracking-wider hover:text-vault-text hover:border-vault-text-muted/30 transition-all"
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </button>
                 </div>
               ) : (
@@ -516,21 +518,21 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
                     disabled={!canConfirm || anyLoading}
                     className="flex items-center justify-center gap-2 px-3 py-2.5 btn-primary !rounded-xl !text-[10px] disabled:opacity-50"
                   >
-                    <Check size={14} /> Confirm
+                    <Check size={14} /> {t('common.confirm')}
                   </button>
                   <button
                     onClick={() => setEditingSuggestions(prev => !prev)}
                     disabled={!canModify || anyLoading}
                     className="flex items-center justify-center gap-2 px-3 py-2 border border-vault-border text-vault-text-muted rounded-lg text-xs font-bold uppercase tracking-widest disabled:opacity-50 hover:text-vault-text transition-colors"
                   >
-                    Modify
+                    {t('common.modify')}
                   </button>
                   <button
                     onClick={handleImprove}
                     disabled={anyLoading}
                     className="flex items-center justify-center gap-2 px-3 py-2 border border-vault-border text-vault-text-muted rounded-lg text-xs font-bold uppercase tracking-widest disabled:opacity-50 hover:text-vault-text transition-colors"
                   >
-                    <Wand2 size={14} /> Improve
+                    <Wand2 size={14} /> {t('librarian.improve')}
                   </button>
                   <button
                     onClick={() => {
@@ -539,7 +541,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
                     }}
                     className="flex items-center justify-center gap-2 px-3 py-2 border border-vault-border text-vault-text-muted rounded-lg text-xs font-bold uppercase tracking-widest hover:text-vault-text transition-colors"
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </button>
                 </div>
               )}
@@ -551,7 +553,7 @@ export function AiAssistantWidget({ categories, onCreatePrompt, hideOnMobile = f
       <button
         onClick={() => setIsOpen(prev => !prev)}
         className="fixed bottom-[3.5rem] right-10 z-[9999] badge badge-emerald !px-4 !py-3 shadow-xl shadow-emerald-500/10 hover:scale-105 active:scale-95 transition-all cursor-pointer border border-emerald-500/20 flex items-center"
-        aria-label="Open prompt assistant"
+        aria-label={t('librarian.openAssistant')}
       >
         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot" />
         <Sparkles size={16} className="ml-1.5 text-emerald-400" />

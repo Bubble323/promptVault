@@ -16,6 +16,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Briefcase, Plus, Search } from 'lucide-react';
 
+import { useI18n } from '../i18n/index.tsx';
 import type { MotionKit } from '../hooks/useMotion.ts';
 import { Prompt } from '../types.ts';
 
@@ -145,6 +146,7 @@ export interface EmptyStateProps {
 }
 
 export function EmptyState({ searchQuery, onClearSearch, onCreate, motion }: EmptyStateProps) {
+  const { t } = useI18n();
   const MotionDiv = motion.Div;
 
   return (
@@ -164,14 +166,14 @@ export function EmptyState({ searchQuery, onClearSearch, onCreate, motion }: Emp
         <div className="absolute top-4 left-3 w-3 h-3 rounded-full border border-emerald-500/20 bg-emerald-500/5 geo-float-delay" />
       </div>
       <div className="text-center space-y-2">
-        <h3 className="text-xl font-bold tracking-tight">{searchQuery ? 'No Results Found' : 'Start Your Collection'}</h3>
-        <p className="text-sm text-vault-text-muted max-w-sm leading-relaxed">{searchQuery ? `No prompts match "${searchQuery}". Try different terms or browse categories.` : 'Your prompt library is empty. Add your first prompt to begin building your vault.'}</p>
+        <h3 className="text-xl font-bold tracking-tight">{searchQuery ? t('grid.noResults') : t('grid.startCollection')}</h3>
+        <p className="text-sm text-vault-text-muted max-w-sm leading-relaxed">{searchQuery ? t('grid.noMatch', { query: searchQuery }) : t('grid.emptyLibrary')}</p>
       </div>
       <button
         onClick={() => (searchQuery ? onClearSearch() : onCreate())}
         className="btn-primary flex items-center gap-2 !rounded-full !px-8"
       >
-        {searchQuery ? 'Clear Search' : <><Plus size={14} /> Add First Prompt</>}
+        {searchQuery ? t('grid.clearSearch') : <><Plus size={14} /> {t('grid.addFirstPrompt')}</>}
       </button>
     </MotionDiv>
   );
